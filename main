@@ -1498,6 +1498,44 @@
                 grid-template-columns: 1fr;
             }
         }
+        #whats-new-dialog {
+            width: min(420px, 90vw);
+            max-height: 75vh;
+            overflow: auto;
+            padding: 20px;
+            color: #fff;
+            background: #211a30;
+            border: 2px solid var(--accent);
+            border-radius: 14px;
+        }
+
+        #whats-new-dialog::backdrop {
+            background: rgba(0, 0, 0, 0.6);
+        }
+
+        #whats-new-dialog .whats-new-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        #whats-new-dialog h2 {
+            margin: 0;
+        }
+
+        #whats-new-dialog button {
+            padding: 6px 10px;
+            border: 0;
+            border-radius: 6px;
+            color: #fff;
+            background: var(--accent);
+            cursor: pointer;
+        }
+
+        #whats-new-content {
+            line-height: 1.5;
+        }
     </style>
 </head>
 
@@ -5049,6 +5087,40 @@ ${icons}
             window.location.href = "https://google.com/"
           }
         });
+    </script>
+    <dialog id="whats-new-dialog">
+        <div class="whats-new-header">
+            <h2>What’s New</h2>
+            <button id="whats-new-close" type="button">Close</button>
+        </div>
+        <div id="whats-new-content">Loading…</div>
+    </dialog>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/lib/marked.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+    <script>
+        const whatsNewDialog = document.getElementById('whats-new-dialog');
+        const whatsNewContent = document.getElementById('whats-new-content');
+
+        document.getElementById('whats-new-close').addEventListener('click', () => {
+            whatsNewDialog.close();
+        });
+
+        fetch('https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/WhatsNew.md')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`Could not load WhatsNew.md (${response.status})`);
+                }
+                return response.text();
+            })
+            .then(markdown => {
+                whatsNewContent.innerHTML = DOMPurify.sanitize(marked.parse(markdown));
+                whatsNewDialog.showModal();
+            })
+            .catch(error => {
+                whatsNewContent.textContent = error.message;
+                whatsNewDialog.showModal();
+            });
     </script>
 </body>
 
