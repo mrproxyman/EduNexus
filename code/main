@@ -1616,8 +1616,8 @@
     <script>
         const GAMES_REPO = "ltorl/dancing-bunny-games";
         const GAMES_BRANCH = "main";
-        const WEBSITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/websites";
-        const RAW_GIT_SITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/rawgitsites";
+        const WEBSITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/websites";
+        const RAW_GIT_SITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/rawgitsites";
         const GAME_BASES = [
             `https://cdn.jsdelivr.net/gh/${GAMES_REPO}@${GAMES_BRANCH}/`,
             `https://raw.githubusercontent.com/${GAMES_REPO}/${GAMES_BRANCH}/`,
@@ -4877,7 +4877,7 @@ ${icons}
     
         try {
             const response = await fetch(
-                "https://raw.githubusercontent.com/ethanchester/EduNexus/main/chat"
+                "https://raw.githubusercontent.com/ethanchester/EduNexus/main/gameweb/chat"
             );
 
             if (!response.ok) {
@@ -5106,7 +5106,7 @@ ${icons}
             whatsNewDialog.close();
         });
 
-        fetch('https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/WhatsNew.md')
+        fetch('https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/.md-files/WhatsNew.md')
             .then(response => {
                 if (!response.ok) {
                     throw new Error(`Could not load WhatsNew.md (${response.status})`);
