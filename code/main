@@ -1616,8 +1616,8 @@
     <script>
         const GAMES_REPO = "ltorl/dancing-bunny-games";
         const GAMES_BRANCH = "main";
-        const WEBSITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/websites";
-        const RAW_GIT_SITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/rawgitsites";
+        const WEBSITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/proxys/websites";
+        const RAW_GIT_SITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/proxys/rawgitsites";
         const GAME_BASES = [
             `https://cdn.jsdelivr.net/gh/${GAMES_REPO}@${GAMES_BRANCH}/`,
             `https://raw.githubusercontent.com/${GAMES_REPO}/${GAMES_BRANCH}/`,
