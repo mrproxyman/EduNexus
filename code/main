@@ -1560,7 +1560,21 @@
                     <button id="random-game-btn" onclick="openRandomGame()">Random Game</button>
                 </div>
 
-                <div id="sites-container"></div>
+                <div id="sites-container">
+<details>
+    <summary>PROXIES</summary>
+    <div id="proxy-container"></div>
+</details>
+<details>
+    <summary>ETXRA GAMES</summary>
+    <div id="games-container"></div>
+</details>
+<details>
+    <summary>TOOLS</summary>
+    <div id="tools-container"></div>
+</details>
+
+                </div>
                 <div id="sections-container"></div>
             </div>
 
@@ -1616,8 +1630,12 @@
     <script>
         const GAMES_REPO = "ltorl/dancing-bunny-games";
         const GAMES_BRANCH = "main";
-        const WEBSITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/proxys/websites";
-        const RAW_GIT_SITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/proxys/rawgitsites";
+        const PROXY_WEBSITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/proxys/websites";
+        const PROXY_RAW_GIT_SITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/proxys/rawgitsites";
+        const GAME_WEBSITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/games/websites";
+        const GAME_RAW_GIT_SITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/games/rawgitsites";
+        const TOOL_WEBSITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/tools/websites";
+        const TOOL_RAW_GIT_SITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/tools/rawgitsites";
         const GAME_BASES = [
             `https://cdn.jsdelivr.net/gh/${GAMES_REPO}@${GAMES_BRANCH}/`,
             `https://raw.githubusercontent.com/${GAMES_REPO}/${GAMES_BRANCH}/`,
@@ -4929,7 +4947,7 @@ ${icons}
         }
 
         function renderSiteLists(websites, rawSites, errors = []) {
-            const container = document.getElementById("sites-container");
+            const container = document.getElementById("proxy-container");
             if (!container) return;
             container.innerHTML = "";
 
@@ -5066,8 +5084,8 @@ ${icons}
             container.textContent = "";
             const [list, websitesResult, rawGitResult] = await Promise.all([
                 loadGameList(),
-                fetchSiteList(WEBSITES_LIST_URL).then(value => ({ value }), error => ({ error })),
-                fetchSiteList(RAW_GIT_SITES_LIST_URL).then(value => ({ value }), error => ({ error }))
+                fetchSiteList(PROXY_WEBSITES_LIST_URL).then(value => ({ value }), error => ({ error })),
+                fetchSiteList(PROXY_RAW_GIT_SITES_LIST_URL).then(value => ({ value }), error => ({ error }))
             ]);
             migrateLegacyNames(list);
             files = list;
