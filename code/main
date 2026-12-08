@@ -1536,6 +1536,14 @@
         #whats-new-content {
             line-height: 1.5;
         }
+        .list-btn summary {
+            padding: 6px 10px;
+            border: 2px solid #2f283d;
+            border-radius: 6px;
+            color: #fff;
+            background: var(--accent);
+            cursor: pointer;
+        }
     </style>
 </head>
 
@@ -1561,15 +1569,15 @@
                 </div>
 
                 <div id="sites-container">
-<details>
+<details class="list-btn">
     <summary>PROXIES</summary>
     <div id="proxy-container"></div>
 </details>
-<details>
-    <summary>ETXRA GAMES</summary>
+<details class="list-btn">
+    <summary>EXTRA GAMES</summary>
     <div id="games-container"></div>
 </details>
-<details>
+<details class="list-btn">
     <summary>TOOLS</summary>
     <div id="tools-container"></div>
 </details>
@@ -5080,8 +5088,9 @@ ${icons}
             applyAppSettings();
             activateTab("home"); saveMuteAndApply(); document.title = "New tab";
 
-            const container = document.getElementById("sections-container");
-            container.textContent = "";
+            const proxy-container = document.getElementById("proxy-container");
+            proxy-container.textContent = "";
+            const
             const [list, websitesResult, rawGitResult] = await Promise.all([
                 loadGameList(),
                 fetchSiteList(PROXY_WEBSITES_LIST_URL).then(value => ({ value }), error => ({ error })),
