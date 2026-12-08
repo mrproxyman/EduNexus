@@ -4954,9 +4954,10 @@ ${icons}
             return button;
         }
 
-        function renderSiteLists(websites, rawSites, errors = []) {
-            const container = document.getElementById("proxy-container");
+        function renderSiteLists(containerId, websites, rawSites, errors = []) {
+            const container = document.getElementById(containerId);
             if (!container) return;
+
             container.innerHTML = "";
 
             const entries = [
@@ -4967,9 +4968,11 @@ ${icons}
             if (entries.length) {
                 const grid = document.createElement("div");
                 grid.className = "buttons-container";
+
                 entries.forEach(([name, url, isRawGit]) => {
                     grid.appendChild(makeSiteTile(name, url, isRawGit));
                 });
+
                 container.appendChild(grid);
             }
 
@@ -5084,29 +5087,83 @@ ${icons}
         }
 
         async function init() {
-            ensureHomeTab(); ensureMuteButton();
-            applyAppSettings();
-            activateTab("home"); saveMuteAndApply(); document.title = "New tab";
+    ensureHomeTab();
+    ensureMuteButton();
+    applyAppSettings();
+    activateTab("home");
+    saveMuteAndApply();
+    document.title = "New tab";
 
-            const proxy-container = document.getElementById("proxy-container");
-            proxy-container.textContent = "";
-            const
-            const [list, websitesResult, rawGitResult] = await Promise.all([
-                loadGameList(),
-                fetchSiteList(PROXY_WEBSITES_LIST_URL).then(value => ({ value }), error => ({ error })),
-                fetchSiteList(PROXY_RAW_GIT_SITES_LIST_URL).then(value => ({ value }), error => ({ error }))
-            ]);
-            migrateLegacyNames(list);
-            files = list;
-            generateAllSections();
-            renderSiteLists(
-                websitesResult.value || [],
-                rawGitResult.value || [],
-                [websitesResult.error?.message, rawGitResult.error?.message]
-            );
-            if (files.length === 0) container.textContent = "Couldn't load the game list. Try refreshing.";
+    const [
+        list,
+        proxyWebsites,
+        proxyRawGit,
+        gameWebsites,
+        gameRawGit,
+        toolWebsites,
+        toolRawGit
+    ] = await Promise.all([
+        loadGameList(),
+        fetchSiteList(PROXY_WEBSITES_LIST_URL).then(
+            value => ({ value }),
+            error => ({ error })
+        ),
+        fetchSiteList(PROXY_RAW_GIT_SITES_LIST_URL).then(
+            value => ({ value }),
+            error => ({ error })
+        ),
+        fetchSiteList(GAME_WEBSITES_LIST_URL).then(
+            value => ({ value }),
+            error => ({ error })
+        ),
+        fetchSiteList(GAME_RAW_GIT_SITES_LIST_URL).then(
+            value => ({ value }),
+            error => ({ error })
+        ),
+        fetchSiteList(TOOL_WEBSITES_LIST_URL).then(
+            value => ({ value }),
+            error => ({ error })
+        ),
+        fetchSiteList(TOOL_RAW_GIT_SITES_LIST_URL).then(
+            value => ({ value }),
+            error => ({ error })
+        )
+    ]);
+
+    migrateLegacyNames(list);
+    files = list;
+    generateAllSections();
+
+    renderSiteLists(
+        "proxy-container",
+        proxyWebsites.value || [],
+        proxyRawGit.value || [],
+        [proxyWebsites.error?.message, proxyRawGit.error?.message]
+    );
+
+    renderSiteLists(
+        "games-container",
+        gameWebsites.value || [],
+        gameRawGit.value || [],
+        [gameWebsites.error?.message, gameRawGit.error?.message]
+    );
+
+    renderSiteLists(
+        "tools-container",
+        toolWebsites.value || [],
+        toolRawGit.value || [],
+        [toolWebsites.error?.message, toolRawGit.error?.message]
+    );
+
+    if (files.length === 0) {
+        const container = document.getElementById("sections-container");
+        if (container) {
+            container.textContent = "Couldn't load the game list. Try refreshing.";
+            }
         }
-        init()
+    }
+
+    init();
     </script>
     <script>
         document.addEventListener("keydown", (event) => {
