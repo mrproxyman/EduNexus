@@ -1637,6 +1637,7 @@
 
     <script>
         const GAMES_REPO = "ltorl/dancing-bunny-games";
+        CONST GAMES_BRANCH = "main"
         const LISTS_BASE_URL =  "https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/code";
         const PROXY_WEBSITES_LIST_URL = `${LISTS_BASE_URL}/proxys/websites`;
         const PROXY_RAW_GIT_SITES_LIST_URL = `${LISTS_BASE_URL}/proxys/rawgitsites`;
