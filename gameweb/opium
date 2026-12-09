@@ -20,7 +20,7 @@
 
   <div class="iframe-container">
     <!-- Replace the src URL with your link -->
-    <iframe id="myIframe" src="https://whatever.livingit.info/" allowfullscreen allow="fullscreen"></iframe>
+    <iframe id="myIframe" src="https://cdn.jsdelivr.net/npm/opiumbest/index.svg" allowfullscreen allow="fullscreen"></iframe>
   </div>
 
   <button id="fullscreenBtn">Go Fullscreen</button>
