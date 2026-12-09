@@ -1637,13 +1637,13 @@
 
     <script>
         const GAMES_REPO = "ltorl/dancing-bunny-games";
-        const GAMES_BRANCH = "main";
-        const PROXY_WEBSITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/proxys/websites";
-        const PROXY_RAW_GIT_SITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/proxys/rawgitsites";
-        const GAME_WEBSITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/games/websites";
-        const GAME_RAW_GIT_SITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/games/rawgitsites";
-        const TOOL_WEBSITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/tools/websites";
-        const TOOL_RAW_GIT_SITES_LIST_URL = "https://raw.githubusercontent.com/ethanchester/EduNexus/refs/heads/main/code/tools/rawgitsites";
+        const LISTS_BASE_URL =  "https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/code";
+        const PROXY_WEBSITES_LIST_URL = `${LISTS_BASE_URL}/proxys/websites`;
+        const PROXY_RAW_GIT_SITES_LIST_URL = `${LISTS_BASE_URL}/proxys/rawgitsites`;
+        const GAME_WEBSITES_LIST_URL = `${LISTS_BASE_URL}/games/websites`;
+        const GAME_RAW_GIT_SITES_LIST_URL = `${LISTS_BASE_URL}/games/rawgitsites`;
+        const TOOL_WEBSITES_LIST_URL = `${LISTS_BASE_URL}/tools/websites`;
+        const TOOL_RAW_GIT_SITES_LIST_URL = `${LISTS_BASE_URL}/tools/rawgitsites`;
         const GAME_BASES = [
             `https://cdn.jsdelivr.net/gh/${GAMES_REPO}@${GAMES_BRANCH}/`,
             `https://raw.githubusercontent.com/${GAMES_REPO}/${GAMES_BRANCH}/`,
@@ -4955,35 +4955,86 @@ ${icons}
         }
 
         function renderSiteLists(containerId, websites, rawSites, errors = []) {
-            const container = document.getElementById(containerId);
-            if (!container) return;
+    const container = document.getElementById(containerId);
+    if (!container) return;
 
-            container.innerHTML = "";
+    container.replaceChildren();
 
-            const entries = [
-                ...websites.map(([name, url]) => [name, url, false]),
-                ...rawSites.map(([name, url]) => [name, url, true])
-            ];
+    const entries = [
+        ...websites.map(([name, url]) => [name, url, false]),
+        ...rawSites.map(([name, url]) => [name, url, true])
+    ];
 
-            if (entries.length) {
-                const grid = document.createElement("div");
-                grid.className = "buttons-container";
+    if (entries.length) {
+        const grid = document.createElement("div");
+        grid.className = "buttons-container";
 
-                entries.forEach(([name, url, isRawGit]) => {
-                    grid.appendChild(makeSiteTile(name, url, isRawGit));
-                });
+        entries.forEach(([name, url, isRawGit]) => {
+            grid.appendChild(makeSiteTile(name, url, isRawGit));
+        });
 
-                container.appendChild(grid);
-            }
+        container.appendChild(grid);
+    }
 
-            errors.filter(Boolean).forEach(error => {
-                const message = document.createElement("p");
-                message.className = "bg-open-hint";
-                message.textContent = `Couldn't load a site list: ${error}`;
-                container.appendChild(message);
-            });
-        }
+    errors.filter(Boolean).forEach(error => {
+        const message = document.createElement("p");
+        message.className = "bg-open-hint";
+        message.textContent = `Couldn't load a site list: ${error}`;
+        container.appendChild(message);
+    });
+}
 
+async function init() {
+    ensureHomeTab();
+    ensureMuteButton();
+    applyAppSettings();
+    activateTab("home");
+    saveMuteAndApply();
+    document.title = "New tab";
+
+    const loadList = url =>
+        fetchSiteList(url).then(
+            value => ({ value }),
+            error => ({ error })
+        );
+
+    const [
+        list,
+        proxyWebsites,
+        proxyRawGit,
+        gameWebsites,
+        gameRawGit,
+        toolWebsites,
+        toolRawGit
+    ] = await Promise.all([
+        loadGameList(),
+        loadList(PROXY_WEBSITES_LIST_URL),
+        loadList(PROXY_RAW_GIT_SITES_LIST_URL),
+        loadList(GAME_WEBSITES_LIST_URL),
+        loadList(GAME_RAW_GIT_SITES_LIST_URL),
+        loadList(TOOL_WEBSITES_LIST_URL),
+        loadList(TOOL_RAW_GIT_SITES_LIST_URL)
+    ]);
+
+    migrateLegacyNames(list);
+    files = list;
+    generateAllSections();
+
+    renderSiteLists("proxy-container", proxyWebsites.value || [], proxyRawGit.value || [], [
+        proxyWebsites.error?.message,
+        proxyRawGit.error?.message
+    ]);
+    renderSiteLists("games-container", gameWebsites.value || [], gameRawGit.value || [], [
+        gameWebsites.error?.message,
+        gameRawGit.error?.message
+    ]);
+    renderSiteLists("tools-container", toolWebsites.value || [], toolRawGit.value || [], [
+        toolWebsites.error?.message,
+        toolRawGit.error?.message
+    ]);
+}
+
+init();
         function siteTabId(prefix, url) {
             let hash = 2166136261;
             for (let i = 0; i < url.length; i++) {
