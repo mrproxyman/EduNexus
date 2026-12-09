@@ -1536,16 +1536,27 @@
         #whats-new-content {
             line-height: 1.5;
         }
-        .list-btn summary {
-            padding: 6px 10px;
-            left = 0;
-            width = fit-content;
-            border: 2px solid #2f283d;
-            border-radius: 6px;
-            color: #fff;
-            background: var(--accent);
-            cursor: pointer;
+        .list-btn summary {      
+          width: fit-content;  
+          margin: 0 auto;       
+          padding: 6px 10px;
+          text-align: center;
+          border: 2px solid var(--bg2);
+          border-radius: 6px;
+          color: #fff;
+          background: var(--accent);
+          cursor: pointer;
+          user-select: none;
+          font-size: large;
         }
+
+        .list-btn:hover {
+            background: var(--bg1);
+            transform: scale(1.01);
+        }
+        .list-btn:active {
+            background: var(--bg1);
+            transform: scale(0.99);
     </style>
 </head>
 
