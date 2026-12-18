@@ -1,0 +1,60 @@
+diff --git a/code/main b/code/main
+--- a/code/main
++++ b/code/main
+@@
+-        function renderSiteLists(websites, rawSites, errors = []) {
+-            const container = document.getElementById("proxy-container");
++        function renderSiteLists(containerId, websites, rawSites, errors = []) {
++            const container = document.getElementById(containerId);
+@@
+-            const proxy-container = document.getElementById("proxy-container");
+-            proxy-container.textContent = "";
+-            const
+-            const [list, websitesResult, rawGitResult] = await Promise.all([
++            const [
++                list,
++                proxyWebsitesResult,
++                proxyRawGitResult,
++                gameWebsitesResult,
++                gameRawGitResult,
++                toolWebsitesResult,
++                toolRawGitResult
++            ] = await Promise.all([
+                 loadGameList(),
+                 fetchSiteList(PROXY_WEBSITES_LIST_URL).then(value => ({ value }), error => ({ error })),
+-                fetchSiteList(PROXY_RAW_GIT_SITES_LIST_URL).then(value => ({ value }), error => ({ error }))
++                fetchSiteList(PROXY_RAW_GIT_SITES_LIST_URL).then(value => ({ value }), error => ({ error })),
++                fetchSiteList(GAME_WEBSITES_LIST_URL).then(value => ({ value }), error => ({ error })),
++                fetchSiteList(GAME_RAW_GIT_SITES_LIST_URL).then(value => ({ value }), error => ({ error })),
++                fetchSiteList(TOOL_WEBSITES_LIST_URL).then(value => ({ value }), error => ({ error })),
++                fetchSiteList(TOOL_RAW_GIT_SITES_LIST_URL).then(value => ({ value }), error => ({ error }))
+             ]);
+@@
+-            renderSiteLists(
+-                websitesResult.value || [],
+-                rawGitResult.value || [],
+-                [websitesResult.error?.message, rawGitResult.error?.message]
+-            );
+-            if (files.length === 0) container.textContent = "Couldn't load the game list. Try refreshing.";
++            renderSiteLists("proxy-container",
++                proxyWebsitesResult.value || [],
++                proxyRawGitResult.value || [],
++                [proxyWebsitesResult.error?.message, proxyRawGitResult.error?.message]
++            );
++            renderSiteLists("games-container",
++                gameWebsitesResult.value || [],
++                gameRawGitResult.value || [],
++                [gameWebsitesResult.error?.message, gameRawGitResult.error?.message]
++            );
++            renderSiteLists("tools-container",
++                toolWebsitesResult.value || [],
++                toolRawGitResult.value || [],
++                [toolWebsitesResult.error?.message, toolRawGitResult.error?.message]
++            );
++            if (files.length === 0) {
++                const gameContainer = document.getElementById("games-container");
++                if (gameContainer && !gameContainer.textContent.trim()) {
++                    gameContainer.textContent = "Couldn't load the game list. Try refreshing.";
++                }
++            }
+*** End Patch
