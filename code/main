@@ -1278,45 +1278,6 @@
             white-space: nowrap;
         }
 
-        .star-btn {
-            position: absolute;
-            top: 6px;
-            right: 6px;
-            z-index: 1;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            height: 34px;
-            width: 34px;
-            box-sizing: border-box;
-            font-size: 1.2rem;
-            line-height: 0;
-            padding: 0 0 4px 0;
-            background: rgba(0, 0, 0, 0.55);
-            border: 2px solid rgba(255, 255, 255, 0.25);
-            border-radius: 8px;
-            color: rgba(255, 255, 255, 0.6);
-            cursor: pointer;
-            opacity: 0;
-            transition: all 0.2s ease;
-        }
-
-        .game-row:hover .star-btn,
-        .star-btn:focus-visible,
-        .star-btn.starred {
-            opacity: 1;
-        }
-
-        .star-btn:hover,
-        .star-btn.starred {
-            border-color: gold;
-            color: gold;
-        }
-
-        .star-btn.starred {
-            background: rgba(40, 32, 0, 0.75);
-        }
-
         @media (hover: none) {
             .star-btn {
                 opacity: 1;
@@ -1568,73 +1529,16 @@
             <div class="sidebar" id="sidebar"></div>
 
             <div class="main-content" id="home-content">
-                <h1 class="layered-shadow-text">EduNexus</h1>
-                <h2 class="subheading"
-                    style="color: rgba(0,0,0,0.7); font-size: 1px; opacity: 0.8; font-weight: normal
-                </h2>
-
-                <h2 style="font-size: 10px;">Compiled by an Armadillo</h2>
-                <br /><br />
-
                 <div class="search-container">
                     <input type="text" id="gameSearch" placeholder="Search for a game..." oninput="filterGames()">
                     <button id="random-game-btn" onclick="openRandomGame()">Random Game</button>
                 </div>
-
-                <div id="sites-container">
-<details class="list-btn">
-    <summary>PROXIES</summary>
-    <div id="proxy-container"></div>
-</details>
-<details class="list-btn">
-    <summary>EXTRA GAMES</summary>
-    <div id="games-container"></div>
-</details>
-<details class="list-btn">
-    <summary>TOOLS</summary>
-    <div id="tools-container"></div>
-</details>
-
-                </div>
                 <div id="sections-container"></div>
             </div>
-
-            <div id="corner-links">
-                <button type="button" id="open-runner-btn" class="corner-link"><span>HTML Runner</span></button>
-                <button type="button" id="open-bookmarklet-runner-btn" class="corner-link"><span>Bookmarklet Runner</span></button>
-                <button type="button" id="open-form-btn" class="corner-link"><span>Make a Suggestion</span></button>
-                <button type="button" id="open-chat-btn" class="corner-link"><span>CHAT</span></button>
-                <button
-                  type="button"
-                  class="corner-link"
-                  onclick="window.open('https://cdn.jsdelivr.net/gh/ethanchester/EduNexus@main/WhatsNew.md', '_blank', 'noopener,noreferrer')"
-                >
-                  <span>Check out whats new</span>
-                </button>
-                <a id="github-link" class="corner-link" href="https://github.com/ethanchester/EduNexus" target="_blank" rel="noopener noreferrer"
-                    title="View the source on GitHub" aria-label="View the source on GitHub">
-                    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                        <path fill="currentColor"
-                            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
-                    </svg>
-                    <span>Github</span>
-                </a>
-            </div>
-            <button type="button" id="corner-links-toggle" aria-controls="corner-links" aria-expanded="false" onclick="toggleCornerLinks()">
-                ▲ Quick Links
-            </button>
         </div>
     </div>
 
     <script>
-        function toggleCornerLinks() {
-            const panel = document.getElementById("corner-links");
-            const button = document.getElementById("corner-links-toggle");
-            const isOpen = panel.classList.toggle("open");
-            button.setAttribute("aria-expanded", isOpen ? "true" : "false");
-            button.textContent = isOpen ? "▼ Hide Links" : "▲ Quick Links";
-        }
-
         function refreshFavicon() {
             const existingIcons = document.querySelectorAll('link[rel=\'icon\']');
             existingIcons.forEach(oldIcon => {
@@ -1652,12 +1556,8 @@
         const GAMES_REPO = "ltorl/dancing-bunny-games";
         const GAMES_BRANCH = "main"
         const LISTS_BASE_URL =  "https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/code";
-        const PROXY_WEBSITES_LIST_URL = `${LISTS_BASE_URL}/proxys/websites`;
-        const PROXY_RAW_GIT_SITES_LIST_URL = `${LISTS_BASE_URL}/proxys/rawgitsites`;
         const GAME_WEBSITES_LIST_URL = `${LISTS_BASE_URL}/games/websites`;
         const GAME_RAW_GIT_SITES_LIST_URL = `${LISTS_BASE_URL}/games/rawgitsites`;
-        const TOOL_WEBSITES_LIST_URL = `${LISTS_BASE_URL}/tools/websites`;
-        const TOOL_RAW_GIT_SITES_LIST_URL = `${LISTS_BASE_URL}/tools/rawgitsites`;
         const GAME_BASES = [
             `https://cdn.jsdelivr.net/gh/${GAMES_REPO}@${GAMES_BRANCH}/`,
             `https://raw.githubusercontent.com/${GAMES_REPO}/${GAMES_BRANCH}/`,
@@ -1676,7 +1576,6 @@
             `https://cdn.statically.io/gh/${IMAGES_REPO}/${IMAGES_BRANCH}/`
         ];
         const GAME_LIST_CACHE_KEY = "dancing-bunny-gamelist-v1";
-        const STAR_KEY = "dancing-bunny-starred-v1";
         const MUTE_KEY = "dancing-bunny-muted-v1";
         const RECENT_KEY = "dancing-bunny-recent-v1";
         const BGRUN_KEY = "dancing-bunny-bgrun-v1";
@@ -1702,13 +1601,6 @@
             if (Array.isArray(parsed)) recent = parsed.filter(f => typeof f === "string").slice(0, RECENT_MAX);
         } catch (e) { }
 
-        let starred = new Set();
-        try {
-            starred = new Set(JSON.parse(localStorage.getItem(STAR_KEY) || "[]"));
-        } catch (e) {
-            console.warn("LocalStorage blocked (running as Data URI). Using session memory.");
-        }
-
         let isMuted = false;
         try {
             localStorage.setItem(MUTE_KEY, "false");
@@ -1719,10 +1611,6 @@
 
         const tabBar = document.getElementById("tab-bar");
         const contentArea = document.getElementById("content-area");
-
-        function saveStarred() {
-            try { localStorage.setItem(STAR_KEY, JSON.stringify([...starred])); } catch (e) { }
-        }
 
         function saveRecent() {
             try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch (e) { }
@@ -3667,7 +3555,6 @@
 
         function openLoadingTab(id, title, opts = {}) {
             ensureHomeTab();
-            ensureMuteButton();
 
             const existing = tabs.get(id);
             if (existing) {
@@ -4515,8 +4402,6 @@ ${icons}
             };
         }
 
-        document.getElementById("open-bookmarklet-runner-btn").addEventListener("click", openBookmarkletRunnerTab);
-
         function openBookmarkletRunnerTab() {
             const id = "bookmarklet-runner";
             const title = "Bookmarklet Runner";
@@ -4572,19 +4457,6 @@ ${icons}
             const row = document.createElement("div");
             row.className = "game-row"; row.dataset.file = file;
 
-            const starBtn = document.createElement("button");
-            starBtn.className = "star-btn" + (starred.has(file) ? " starred" : "");
-            starBtn.textContent = "⭑";
-            starBtn.title = starred.has(file) ? "Remove from favorites" : "Add to favorites";
-            starBtn.dataset.file = file;
-
-            starBtn.onclick = (e) => {
-                e.stopPropagation();
-                if (starred.has(file)) starred.delete(file);
-                else starred.add(file);
-                saveStarred(); syncStarButtons(); renderFavoritesSection();
-            };
-
             const name = displayNameFromFile(file);
             row.dataset.name = name.toLowerCase();
 
@@ -4601,7 +4473,7 @@ ${icons}
             label.className = "game-name"; label.textContent = name;
 
             btn.appendChild(thumb); btn.appendChild(label);
-            row.appendChild(btn); row.appendChild(starBtn); return row;
+            row.appendChild(btn); return row;
         }
 
         function makeGameImage(file) {
@@ -4617,41 +4489,6 @@ ${icons}
             };
             img.src = IMAGE_BASES[0] + encoded;
             return img;
-        }
-
-        function syncStarButtons() {
-            document.querySelectorAll(".star-btn").forEach(btn => {
-                const file = btn.dataset.file; if (!file) return;
-                btn.classList.toggle("starred", starred.has(file));
-                btn.title = starred.has(file) ? "Remove from favorites" : "Add to favorites";
-            });
-        }
-
-        function renderFavoritesSection() {
-            const existing = document.getElementById("section-fav");
-            if (existing) existing.remove();
-
-            const starSidebarBtn = document.getElementById("sidebar-star");
-            if (starSidebarBtn) starSidebarBtn.style.opacity = starred.size > 0 ? "1" : "0.3";
-
-            if (starred.size === 0) return;
-
-            const section = document.createElement("div");
-            section.className = "letter-section"; section.id = "section-fav";
-
-            const header = document.createElement("div");
-            header.className = "letter-header"; header.textContent = "Favorites"; section.appendChild(header);
-
-            const buttonsContainer = document.createElement("div");
-            buttonsContainer.className = "buttons-container";
-            [...starred].forEach(file => buttonsContainer.appendChild(makeGameRow(file)));
-            section.appendChild(buttonsContainer);
-
-            const container = document.getElementById("sections-container");
-            const firstRealSection = container.firstElementChild;
-            container.insertBefore(section, firstRealSection);
-
-            filterGames();
         }
 
         function renderRecentSection() {
@@ -4677,8 +4514,7 @@ ${icons}
             recent.forEach(file => buttonsContainer.appendChild(makeGameRow(file)));
             section.appendChild(buttonsContainer);
 
-            const fav = document.getElementById("section-fav");
-            container.insertBefore(section, fav ? fav.nextElementSibling : container.firstElementChild);
+            container.insertBefore(section, container.firstElementChild);
 
             filterGames();
         }
@@ -4691,15 +4527,6 @@ ${icons}
             searchBtn.onclick = () => document.getElementById("gameSearch").scrollIntoView({ behavior: "smooth", block: "end" });
             sidebar.appendChild(searchBtn);
 
-            const favBtn = document.createElement("button");
-            favBtn.className = "sidebar-btn"; favBtn.id = "sidebar-star"; favBtn.textContent = "favs";
-            favBtn.style.opacity = starred.size > 0 ? "1" : "0.3";
-            favBtn.onclick = () => {
-                const section = document.getElementById("section-fav");
-                if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
-            };
-            sidebar.appendChild(favBtn);
-
             const recentBtn = document.createElement("button");
             recentBtn.className = "sidebar-btn"; recentBtn.id = "sidebar-recent"; recentBtn.textContent = "recent";
             recentBtn.style.opacity = recent.length > 0 ? "1" : "0.3";
@@ -4708,17 +4535,6 @@ ${icons}
                 if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
             };
             sidebar.appendChild(recentBtn);
-
-            allChars.forEach((char) => {
-                if (char === "Search") return;
-                const btn = document.createElement("button");
-                btn.className = "sidebar-btn"; btn.textContent = char;
-                btn.onclick = () => {
-                    const section = document.getElementById(`section-${char}`);
-                    if (section) section.scrollIntoView({ behavior: "smooth", block: filesByChar[char]?.length === 0 ? "end" : "start" });
-                };
-                sidebar.appendChild(btn);
-            });
         }
 
         function generateAllSections() {
@@ -4750,7 +4566,7 @@ ${icons}
                 section.appendChild(buttonsContainer); container.appendChild(section);
             });
 
-            generateSidebar(sidebarChars, filesByChar); renderFavoritesSection(); renderRecentSection();
+            generateSidebar(sidebarChars, filesByChar); renderRecentSection();
         }
 
         function filterGames() {
@@ -4774,8 +4590,6 @@ ${icons}
                 section.style.display = hasVisibleRows ? "" : "none";
             });
         }
-
-        document.getElementById("open-runner-btn").addEventListener("click", openRunnerTab);
 
         async function fetchAndInjectProxy(targetUrl, tab, title, id) {
             const logArea = tab.panel.querySelector(`#logs-${id}`);
@@ -4902,8 +4716,6 @@ ${icons}
             activateTab(id);
         }
 
-        document.getElementById("open-form-btn").addEventListener("click", openFormTab);
-        document.getElementById("open-chat-btn").addEventListener("click", openChatTab);
     async function openChatTab() {
         const id = "edgeone-chat";
         const title = "CHAT";
@@ -4998,57 +4810,6 @@ ${icons}
     });
 }
 
-async function init() {
-    ensureHomeTab();
-    ensureMuteButton();
-    applyAppSettings();
-    activateTab("home");
-    saveMuteAndApply();
-    document.title = "New tab";
-
-    const loadList = url =>
-        fetchSiteList(url).then(
-            value => ({ value }),
-            error => ({ error })
-        );
-
-    const [
-        list,
-        proxyWebsites,
-        proxyRawGit,
-        gameWebsites,
-        gameRawGit,
-        toolWebsites,
-        toolRawGit
-    ] = await Promise.all([
-        loadGameList(),
-        loadList(PROXY_WEBSITES_LIST_URL),
-        loadList(PROXY_RAW_GIT_SITES_LIST_URL),
-        loadList(GAME_WEBSITES_LIST_URL),
-        loadList(GAME_RAW_GIT_SITES_LIST_URL),
-        loadList(TOOL_WEBSITES_LIST_URL),
-        loadList(TOOL_RAW_GIT_SITES_LIST_URL)
-    ]);
-
-    migrateLegacyNames(list);
-    files = list;
-    generateAllSections();
-
-    renderSiteLists("proxy-container", proxyWebsites.value || [], proxyRawGit.value || [], [
-        proxyWebsites.error?.message,
-        proxyRawGit.error?.message
-    ]);
-    renderSiteLists("games-container", gameWebsites.value || [], gameRawGit.value || [], [
-        gameWebsites.error?.message,
-        gameRawGit.error?.message
-    ]);
-    renderSiteLists("tools-container", toolWebsites.value || [], toolRawGit.value || [], [
-        toolWebsites.error?.message,
-        toolRawGit.error?.message
-    ]);
-}
-
-init();
         function siteTabId(prefix, url) {
             let hash = 2166136261;
             for (let i = 0; i < url.length; i++) {
@@ -5146,130 +4907,31 @@ init();
                 const bare = name.replace(/^cl/i, "").replace(/\.html?$/i, "").toLowerCase();
                 return byLower.get(`${bare}.html`) || byLower.get(`${bare}.htm`) || name;
             };
-            starred = new Set([...starred].map(migrate));
             recent = [...new Set(recent.map(migrate))];
-            saveStarred(); saveRecent();
+            saveRecent();
         }
 
         async function init() {
-    ensureHomeTab();
-    ensureMuteButton();
-    applyAppSettings();
-    activateTab("home");
-    saveMuteAndApply();
-    document.title = "New tab";
+            ensureHomeTab();
+            applyAppSettings();
+            activateTab("home");
+            saveMuteAndApply();
+            document.title = "New tab";
 
-    const [
-        list,
-        proxyWebsites,
-        proxyRawGit,
-        gameWebsites,
-        gameRawGit,
-        toolWebsites,
-        toolRawGit
-    ] = await Promise.all([
-        loadGameList(),
-        fetchSiteList(PROXY_WEBSITES_LIST_URL).then(
-            value => ({ value }),
-            error => ({ error })
-        ),
-        fetchSiteList(PROXY_RAW_GIT_SITES_LIST_URL).then(
-            value => ({ value }),
-            error => ({ error })
-        ),
-        fetchSiteList(GAME_WEBSITES_LIST_URL).then(
-            value => ({ value }),
-            error => ({ error })
-        ),
-        fetchSiteList(GAME_RAW_GIT_SITES_LIST_URL).then(
-            value => ({ value }),
-            error => ({ error })
-        ),
-        fetchSiteList(TOOL_WEBSITES_LIST_URL).then(
-            value => ({ value }),
-            error => ({ error })
-        ),
-        fetchSiteList(TOOL_RAW_GIT_SITES_LIST_URL).then(
-            value => ({ value }),
-            error => ({ error })
-        )
-    ]);
+            const list = await loadGameList();
+            migrateLegacyNames(list);
+            files = list;
+            generateAllSections();
 
-    migrateLegacyNames(list);
-    files = list;
-    generateAllSections();
-
-    renderSiteLists(
-        "proxy-container",
-        proxyWebsites.value || [],
-        proxyRawGit.value || [],
-        [proxyWebsites.error?.message, proxyRawGit.error?.message]
-    );
-
-    renderSiteLists(
-        "games-container",
-        gameWebsites.value || [],
-        gameRawGit.value || [],
-        [gameWebsites.error?.message, gameRawGit.error?.message]
-    );
-
-    renderSiteLists(
-        "tools-container",
-        toolWebsites.value || [],
-        toolRawGit.value || [],
-        [toolWebsites.error?.message, toolRawGit.error?.message]
-    );
-
-    if (files.length === 0) {
-        const container = document.getElementById("sections-container");
-        if (container) {
-            container.textContent = "Couldn't load the game list. Try refreshing.";
+            if (files.length === 0) {
+                const container = document.getElementById("sections-container");
+                if (container) {
+                    container.textContent = "Couldn't load the game list. Try refreshing.";
+                }
             }
-        }
     }
 
     init();
-    </script>
-    <script>
-        document.addEventListener("keydown", (event) => {
-            if (event.key === "`") {
-            window.location.href = "https://google.com/"
-          }
-        });
-    </script>
-    <dialog id="whats-new-dialog">
-        <div class="whats-new-header">
-            <h2>What’s New</h2>
-            <button id="whats-new-close" type="button">Close</button>
-        </div>
-        <div id="whats-new-content">Loading…</div>
-    </dialog>
-
-    <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/lib/marked.umd.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
-    <script>
-        const whatsNewDialog = document.getElementById('whats-new-dialog');
-        const whatsNewContent = document.getElementById('whats-new-content');
-
-        document.getElementById('whats-new-close').addEventListener('click', () => {
-            whatsNewDialog.close();
-        });
-
-        fetch('https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/.md-files/WhatsNew.md')
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error(`Could not load WhatsNew.md (${response.status})`);
-                }
-                return response.text();
-            })
-            .then(markdown => {
-                whatsNewContent.innerHTML = DOMPurify.sanitize(marked.parse(markdown));
-                whatsNewDialog.showModal();
-            })
-            .catch(error => {
-                whatsNewContent.textContent = error.message;
-                whatsNewDialog.showModal();
-            });
     </script>
 </body>
 
