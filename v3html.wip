@@ -179,6 +179,10 @@
       <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIrnqXjFCp5JdYR72mOp8cqHsCGg_8wC08kfXDAxhTh2QonLHPXYjl_zE:https://thumb.wikimedia.org/wikipedia/en/thumb/8/80/Wikipedia-logo-v2.svg/250px-Wikipedia-logo-v2.svg.png%3Futm_source%3Den.wikipedia.org%26utm_campaign%3Dparser%26utm_content%3Dthumbnail&s=10" alt="Wikipedia">
       <span class="icon-caption">Wiki</span>
     </button>
+        <button class="new-win-btn" onclick="openGitSite('https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/code/main-games', 'Games')" title="Wikipedia">
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSBSMwq2wafWVOkIuWIpr3MKnDchxnAvTvBBzoKHYGujPxS3LqeIVtn3xfK:https://as2.ftcdn.net/jpg/09/32/68/13/1000_F_932681346_3WPdbeuJi70PDFRZRi55elwFEiRf3j9s.jpg&s=10" alt="Wikipedia">
+      <span class="icon-caption">Games</span>
+    </button>
   </div>
 
   <script>
@@ -328,6 +332,26 @@
 
       return win;
     }
+async function openGitSite(gitsite, name) {
+  // Reuse openApp with a blank page so you don't duplicate window logic
+  const win = openApp('about:blank', name);
+  const iframe = win.querySelector('iframe');
+
+  try {
+    const response = await fetch(gitsite);
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    const htmlContent = await response.text();
+    
+    // Assigning directly to .srcdoc avoids quote-escaping issues
+    iframe.srcdoc = htmlContent;
+  } catch (error) {
+    console.error('Failed to fetch data:', error);
+    iframe.srcdoc = `<p style="font-family:sans-serif;padding:16px;">Failed to load content.</p>`;
+  }
+}
+
   </script>
 </body>
 </html>
