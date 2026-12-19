@@ -179,7 +179,11 @@
       <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIrnqXjFCp5JdYR72mOp8cqHsCGg_8wC08kfXDAxhTh2QonLHPXYjl_zE:https://thumb.wikimedia.org/wikipedia/en/thumb/8/80/Wikipedia-logo-v2.svg/250px-Wikipedia-logo-v2.svg.png%3Futm_source%3Den.wikipedia.org%26utm_campaign%3Dparser%26utm_content%3Dthumbnail&s=10" alt="Wikipedia">
       <span class="icon-caption">Wiki</span>
     </button>
-        <button class="new-win-btn" onclick="openGitSite('https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/code/main-games', 'Games')" title="Wikipedia">
+        <button class="new-win-btn" onclick="openGitSite('https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/gameweb/chat', 'Chat')" title="Chat">
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJfSbNMMlWhyHCkSr19TkQ-HXqS0Y-E0WxgYefyvUvsV7bhWp9z57YKKZk:https://static.vecteezy.com/system/resources/previews/021/374/264/non_2x/chat-icon-for-your-website-design-logo-app-ui-free-vector.jpg&s=10" alt="Chat">
+      <span class="icon-caption">Chat</span>
+    </button>        
+    <button class="new-win-btn" onclick="openGitSite('https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/code/main-games', 'Games')" title="Games">
       <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSBSMwq2wafWVOkIuWIpr3MKnDchxnAvTvBBzoKHYGujPxS3LqeIVtn3xfK:https://as2.ftcdn.net/jpg/09/32/68/13/1000_F_932681346_3WPdbeuJi70PDFRZRi55elwFEiRf3j9s.jpg&s=10" alt="Wikipedia">
       <span class="icon-caption">Games</span>
     </button>
