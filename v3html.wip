@@ -159,7 +159,7 @@
   <script>
     const CUSTOM_APPS_KEY = 'edunexus-custom-apps-v1';
     const builtInApps = [
-      { id: 'opium', name: 'Opium', icon: '🌐', url: 'https://wikipedia.org', image: 'https://raw.githubusercontent.com/SirDancelot123/Opium1/refs/heads/main/images/logo/opium-logo.png' },
+      { id: 'opium', name: 'Opium', icon: '🌐', url: 'https://cdn.jsdelivr.net/gh/opiumbest/svg@main/icon.svg', image: 'https://raw.githubusercontent.com/SirDancelot123/Opium1/refs/heads/main/images/logo/opium-logo.png' },
       { id: 'wiki', name: 'Wikipedia', icon: '📚', url: 'https://wikipedia.org' },
       { id: 'chat', name: 'Chat', icon: '💬', url: 'https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/gameweb/chat.html', source: true },
       { id: 'games', name: 'Games', icon: '🎮', url: 'https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/code/main-games', source: true },
