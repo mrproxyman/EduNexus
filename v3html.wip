@@ -117,7 +117,9 @@
     .preview { height: 100%; padding: 18px; overflow: auto; background: #fff; }
     .preview img { display: block; max-width: 100%; max-height: 100%; margin: auto; object-fit: contain; }
     .preview pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; user-select: text; }
-    .preview iframe { height: 100%; }
+    .preview iframe { width: 100%; height: 100%; border: 0; }
+    .preview.html-preview { padding: 0; overflow: hidden; }
+    .preview audio, .preview video { display: block; width: 100%; max-height: 100%; margin: auto; }
     .toast { position: fixed; z-index: 1000004; left: 50%; bottom: 76px; transform: translateX(-50%); max-width: calc(100vw - 24px); padding: 11px 16px; border: 1px solid var(--line); border-radius: 10px; background: rgba(15,23,42,.94); box-shadow: 0 10px 32px #0005; color: white; }
     @media (max-width: 600px) {
       .taskbar { gap: 6px; padding: 0 8px; }
@@ -372,7 +374,8 @@
         }
         files.forEach(file => {
           const row = document.createElement('div'); row.className = 'file-row';
-          const icon = document.createElement('span'); icon.className = 'file-icon'; icon.textContent = file.type.startsWith('image/') ? '🖼️' : file.type === 'application/pdf' ? '📕' : '📄';
+          const kind = getFileKind(file);
+          const icon = document.createElement('span'); icon.className = 'file-icon'; icon.textContent = kind === 'image' ? '🖼️' : kind === 'audio' ? '🎵' : kind === 'video' ? '🎬' : kind === 'html' ? '🌐' : kind === 'pdf' ? '📕' : '📄';
           const meta = document.createElement('div'); meta.className = 'file-meta';
           const name = document.createElement('div'); name.className = 'file-name'; name.textContent = file.name;
           const size = document.createElement('div'); size.className = 'file-size'; size.textContent = `${formatSize(file.size)} · ${new Date(file.addedAt).toLocaleDateString()}`;
@@ -411,18 +414,44 @@
         reader.readAsDataURL(file);
       });
     }
+    function getFileKind(file) {
+      const type = (file.type || '').toLowerCase();
+      if (type.startsWith('image/')) return 'image';
+      if (type.startsWith('audio/')) return 'audio';
+      if (type.startsWith('video/')) return 'video';
+      if (type === 'application/pdf') return 'pdf';
+      if (type === 'text/html' || /\.html?$/i.test(file.name)) return 'html';
+      const extension = file.name.split('.').pop().toLowerCase();
+      if (/^(aac|aif|aiff|alac|amr|ape|au|caf|flac|m4a|m4b|mid|midi|mp3|oga|ogg|opus|wav|weba|wma|3gp)$/.test(extension)) return 'audio';
+      if (/^(3g2|3gp|avi|flv|m2ts|m4v|mkv|mov|mp4|mpeg|mpg|ogv|ts|webm|wmv)$/.test(extension)) return 'video';
+      return 'other';
+    }
     function openSavedFile(file) {
       const previewApp = { id: `preview-${file.id}`, name: file.name, icon: '📄' };
       const win = openApp(previewApp); const content = win.querySelector('.window-content'); content.replaceChildren();
       const preview = document.createElement('div'); preview.className = 'preview';
-      if (file.type.startsWith('image/')) {
+      const kind = getFileKind(file);
+      if (kind === 'image') {
         const image = document.createElement('img'); image.src = file.data; image.alt = file.name; preview.append(image);
-      } else if (file.type === 'application/pdf') {
+      } else if (kind === 'audio' || kind === 'video') {
+        const player = document.createElement(kind);
+        player.controls = true; player.preload = 'metadata'; player.src = file.data;
+        if (kind === 'video') player.playsInline = true;
+        player.setAttribute('aria-label', file.name);
+        preview.append(player);
+      } else if (kind === 'pdf') {
         const frame = document.createElement('iframe'); frame.title = file.name; frame.src = file.data; preview.append(frame);
-      } else if (file.type.startsWith('text/') || /\.(txt|md|json|csv|log|html|xml)$/i.test(file.name)) {
+      } else if (kind === 'html') {
+        preview.classList.add('html-preview');
+        const frame = document.createElement('iframe');
+        frame.title = file.name; frame.setAttribute('sandbox', 'allow-scripts'); frame.referrerPolicy = 'no-referrer';
+        preview.append(frame);
+        readDataURLAsText(file.data).then(html => { frame.srcdoc = html; }).catch(error => {
+          frame.srcdoc = `<p style="font:16px system-ui;padding:20px">Unable to open file: ${escapeHTML(error.message)}</p>`;
+        });
+      } else if ((file.type || '').startsWith('text/') || /\.(txt|md|json|csv|log|xml)$/i.test(file.name)) {
         const pre = document.createElement('pre');
-        try { const response = awaitDataURL(file.data); response.then(text => { pre.textContent = text; }).catch(error => { pre.textContent = `Unable to open file: ${error.message}`; }); }
-        catch (error) { pre.textContent = `Unable to open file: ${error.message}`; }
+        readDataURLAsText(file.data).then(text => { pre.textContent = text; }).catch(error => { pre.textContent = `Unable to open file: ${error.message}`; });
         preview.append(pre);
       } else {
         const message = document.createElement('p'); message.textContent = 'Preview is not available for this file type.';
@@ -431,7 +460,7 @@
       }
       content.append(preview);
     }
-    async function awaitDataURL(data) {
+    async function readDataURLAsText(data) {
       const response = await fetch(data); return response.text();
     }
     let toastTimer;
