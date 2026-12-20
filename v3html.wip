@@ -2,360 +2,456 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Multiple Draggable Windows</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>EduNexus Desktop</title>
   <style>
+    :root {
+      color-scheme: dark;
+      --glass: rgba(15, 23, 42, .78);
+      --line: rgba(255, 255, 255, .16);
+      --accent: #60a5fa;
+    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       height: 100vh;
       overflow: hidden;
-      background-color: #f0f2f5;
-      font-family: system-ui, -apple-system, sans-serif;
-      background-image: url("https://images.steamusercontent.com/ugc/930428699254557419/35CEA61D2D82605E50BBA4B88EDAFC3AF40AA808/?imw=5000&imh=5000&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false");
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
-      min-height: 100vh;
-    }
-
-    /* Dock container stays on the desktop layer behind all windows */
-    .dock {
-      position: fixed;
-      bottom: 20px;
-      left: 20px;
-      display: flex;
-      gap: 12px;
-      z-index: 1;
-    }
-
-    /* Button to spawn new browser windows */
-    .new-win-btn {
-      padding: 6px;
-      background: transparent;
-      border: none;
-      border-radius: 12px;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      transition: transform 0.15s ease, filter 0.15s ease;
-    }
-
-    .new-win-btn img {
-      width: 48px;
-      height: 48px;
-      border-radius: 10%;
-      object-fit: cover;
-      display: block;
-      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
-    }
-
-    .new-win-btn .icon-caption {
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 500;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.7);
+      color: #f8fafc;
+      font: 14px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #15243b url("https://images.steamusercontent.com/ugc/930428699254557419/35CEA61D2D82605E50BBA4B88EDAFC3AF40AA808/?imw=5000&imh=5000&ima=fit&impolicy=Letterbox&imcolor=%23000000&letterbox=false") center / cover no-repeat fixed;
       user-select: none;
     }
-
-    .new-win-btn:hover {
-      transform: scale(1.08);
-      filter: brightness(1.1);
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .desktop { position: fixed; inset: 0 0 58px; }
+    .desktop:after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(135deg, rgba(7, 14, 29, .22), transparent 55%, rgba(7, 14, 29, .28));
     }
-
-    .new-win-btn:active {
-      transform: scale(0.96);
+    .desktop-icons { position: absolute; inset: 0; z-index: 1; }
+    .desktop-icon {
+      position: absolute; width: 88px; min-height: 84px; padding: 8px 4px;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      border: 1px solid transparent; border-radius: 12px; background: transparent;
+      text-align: center; cursor: default; touch-action: none;
     }
-
+    .desktop-icon:hover, .desktop-icon.selected { background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.22); }
+    .desktop-icon .glyph {
+      width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+      font-size: 27px; background: linear-gradient(145deg, #eff6ff, #bfdbfe); color: #10233d;
+      box-shadow: 0 7px 18px rgba(0,0,0,.32); overflow: hidden;
+    }
+    .glyph img { width: 100%; height: 100%; object-fit: cover; }
+    .desktop-icon .label { font-size: 12px; color: white; text-shadow: 0 1px 5px #000, 0 1px 2px #000; overflow-wrap: anywhere; }
+    .taskbar {
+      position: fixed; z-index: 1000001; inset: auto 0 0; height: 58px;
+      display: flex; align-items: center; gap: 9px; padding: 0 12px;
+      background: rgba(12, 18, 30, .82); border-top: 1px solid rgba(255,255,255,.17);
+      backdrop-filter: blur(24px); box-shadow: 0 -8px 28px rgba(0,0,0,.17);
+    }
+    .taskbar button, .launcher button { border: 0; cursor: pointer; }
+    .start-button, .task-app, .task-search {
+      height: 40px; border-radius: 10px; background: rgba(255,255,255,.09);
+      transition: background .15s, transform .15s;
+    }
+    .start-button { width: 42px; font-size: 20px; }
+    .start-button:hover, .task-app:hover, .task-search:hover { background: rgba(255,255,255,.18); }
+    .task-search { width: min(250px, 30vw); padding: 0 13px; text-align: left; color: #dbeafe; }
+    .running-apps { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; overflow-x: auto; }
+    .task-app { min-width: 42px; max-width: 160px; padding: 0 11px; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; }
+    .task-app.active { background: rgba(96,165,250,.25); box-shadow: inset 0 -2px var(--accent); }
+    .task-app span:last-child { overflow: hidden; text-overflow: ellipsis; }
+    .tray { min-width: 78px; text-align: right; font-size: 12px; color: #e2e8f0; line-height: 1.25; }
+    .launcher {
+      position: fixed; z-index: 1000002; left: 12px; bottom: 68px; width: min(370px, calc(100vw - 24px));
+      padding: 16px; border: 1px solid var(--line); border-radius: 18px;
+      background: rgba(17, 26, 42, .94); backdrop-filter: blur(24px);
+      box-shadow: 0 24px 70px rgba(0,0,0,.45); display: none;
+    }
+    .launcher.open { display: block; animation: appear .16s ease-out; }
+    @keyframes appear { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+    .launcher h2 { margin: 0 0 12px; font-size: 17px; }
+    .launcher input { width: 100%; height: 42px; margin-bottom: 12px; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; outline: none; background: rgba(255,255,255,.09); color: white; }
+    .launcher input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(96,165,250,.2); }
+    .app-results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 280px; overflow-y: auto; }
+    .launcher-app { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 8px; border-radius: 10px; background: transparent; text-align: left; }
+    .launcher-app:hover { background: rgba(255,255,255,.12); }
+    .launcher-app .mini { font-size: 20px; }
+    .empty-results { grid-column: 1 / -1; color: #cbd5e1; padding: 15px 3px; }
     .window {
-      position: absolute;
-      width: 450px;
-      height: 320px;
-      border: 1px solid #ccc;
-      border-radius: 8px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-      background: #fff;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      resize: both;
+      position: absolute; z-index: 10; width: min(720px, calc(100vw - 24px)); height: min(490px, calc(100vh - 105px));
+      min-width: min(310px, calc(100vw - 16px)); min-height: 200px; display: flex; flex-direction: column;
+      overflow: hidden; border: 1px solid rgba(255,255,255,.2); border-radius: 14px;
+      background: rgba(245,248,252,.97); color: #172033; box-shadow: 0 24px 70px rgba(0,0,0,.42); resize: both;
     }
-
-    /* Shrunk (Minimized) state */
-    .window.minimized {
-      height: auto !important;
-      width: 240px !important;
-      resize: none;
-    }
-
-    .window.minimized iframe {
-      display: none;
-    }
-
-    /* Maximized (Fullscreen) state */
-    .window.maximized {
-      left: 0 !important;
-      top: 0 !important;
-      width: 100vw !important;
-      height: 100vh !important;
-      border-radius: 0;
-      border: none;
-      resize: none;
-      z-index: 999999 !important;
-    }
-
-    .window.maximized .title-bar {
-      cursor: default;
-    }
-
-    .title-bar {
-      background: #2c3e50;
-      color: white;
-      padding: 8px 12px;
-      font-size: 14px;
-      font-weight: 500;
-      cursor: grab;
-      user-select: none;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .title-bar:active {
-      cursor: grabbing;
-    }
-
-    .window-controls {
-      display: flex;
-      gap: 6px;
-    }
-
-    .control-btn {
-      background: rgba(255, 255, 255, 0.15);
-      border: none;
-      color: white;
-      width: 22px;
-      height: 22px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 13px;
-      line-height: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .control-btn:hover {
-      background: rgba(255, 255, 255, 0.3);
-    }
-
-    .control-btn.close:hover {
-      background: #e74c3c;
-    }
-
-    iframe {
-      flex: 1;
-      width: 100%;
-      border: none;
-      background: #fff;
-    }
-
-    .window.dragging iframe {
-      pointer-events: none;
+    .window.maximized { inset: 0 0 58px !important; width: auto !important; height: auto !important; border-radius: 0; resize: none; }
+    .window.hidden { display: none; }
+    .title-bar { height: 44px; flex: 0 0 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 11px 0 15px; color: #f8fafc; background: linear-gradient(105deg, #1d3554, #263d5b); cursor: grab; touch-action: none; }
+    .title-bar:active { cursor: grabbing; }
+    .window-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .window-controls { display: flex; gap: 6px; margin-left: 10px; }
+    .control-btn { width: 27px; height: 26px; border: 0; border-radius: 7px; background: rgba(255,255,255,.12); cursor: pointer; }
+    .control-btn:hover { background: rgba(255,255,255,.25); }
+    .control-btn.close:hover { background: #ef4444; }
+    .window-content { flex: 1; min-height: 0; overflow: auto; background: #f5f7fb; }
+    .window iframe { width: 100%; height: 100%; border: 0; background: white; }
+    .files-app { height: 100%; display: flex; flex-direction: column; }
+    .files-toolbar { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #dfe5ed; background: white; }
+    .files-toolbar h2 { margin: 0; font-size: 17px; flex: 1; }
+    .upload-button { position: relative; overflow: hidden; padding: 9px 13px; color: white; border: 0; border-radius: 9px; background: #2563eb; cursor: pointer; font-weight: 600; }
+    .upload-button:hover { background: #1d4ed8; }
+    .upload-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .files-note { padding: 0 18px; color: #64748b; font-size: 12px; }
+    .file-list { flex: 1; overflow: auto; padding: 8px 14px 16px; }
+    .file-row { display: flex; align-items: center; gap: 12px; padding: 11px 8px; border-bottom: 1px solid #e5eaf1; }
+    .file-icon { width: 34px; font-size: 24px; text-align: center; }
+    .file-meta { min-width: 0; flex: 1; }
+    .file-name { color: #172033; font-weight: 600; overflow-wrap: anywhere; }
+    .file-size { color: #64748b; font-size: 12px; }
+    .file-row button { border: 0; border-radius: 7px; padding: 7px 10px; color: #334155; background: #e8edf5; cursor: pointer; }
+    .file-row button:hover { background: #dbeafe; }
+    .file-row button.delete-file:hover { color: #b91c1c; background: #fee2e2; }
+    .files-empty { padding: 52px 20px; color: #64748b; text-align: center; }
+    .files-empty strong { display: block; margin-bottom: 7px; color: #334155; font-size: 17px; }
+    .preview { height: 100%; padding: 18px; overflow: auto; background: #fff; }
+    .preview img { display: block; max-width: 100%; max-height: 100%; margin: auto; object-fit: contain; }
+    .preview pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; user-select: text; }
+    .preview iframe { height: 100%; }
+    .toast { position: fixed; z-index: 1000004; left: 50%; bottom: 76px; transform: translateX(-50%); max-width: calc(100vw - 24px); padding: 11px 16px; border: 1px solid var(--line); border-radius: 10px; background: rgba(15,23,42,.94); box-shadow: 0 10px 32px #0005; color: white; }
+    @media (max-width: 600px) {
+      .taskbar { gap: 6px; padding: 0 8px; }
+      .task-search { width: 45px; font-size: 0; padding: 0; text-align: center; }
+      .task-search:after { content: "⌕"; font-size: 21px; }
+      .task-app { padding: 0 9px; }
+      .task-app span:last-child { display: none; }
+      .tray { min-width: 54px; }
+      .window { left: 8px !important; width: calc(100vw - 16px) !important; }
+      .app-results { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
-
-  <!-- Launcher Dock -->
-  <div class="dock" id="dock">
-    <button class="new-win-btn" onclick="openApp('https://cdn.jsdelivr.net/gh/opiumbest/svg@main/icon.svg', 'Opium Browser')" title="New Opium Browser">
-      <img src="https://raw.githubusercontent.com/SirDancelot123/Opium1/refs/heads/main/images/logo/opium-logo.png" alt="New Opium Browser">
-      <span class="icon-caption">Opium</span>
-    </button>
-
-    <button class="new-win-btn" onclick="openApp('https://wikipedia.org', 'Wikipedia')" title="Wikipedia">
-      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIrnqXjFCp5JdYR72mOp8cqHsCGg_8wC08kfXDAxhTh2QonLHPXYjl_zE:https://thumb.wikimedia.org/wikipedia/en/thumb/8/80/Wikipedia-logo-v2.svg/250px-Wikipedia-logo-v2.svg.png%3Futm_source%3Den.wikipedia.org%26utm_campaign%3Dparser%26utm_content%3Dthumbnail&s=10" alt="Wikipedia">
-      <span class="icon-caption">Wiki</span>
-    </button>
-        <button class="new-win-btn" onclick="openGitSite('https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/gameweb/chat.html', 'Chat')" title="Chat">
-      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJfSbNMMlWhyHCkSr19TkQ-HXqS0Y-E0WxgYefyvUvsV7bhWp9z57YKKZk:https://static.vecteezy.com/system/resources/previews/021/374/264/non_2x/chat-icon-for-your-website-design-logo-app-ui-free-vector.jpg&s=10" alt="Chat">
-      <span class="icon-caption">Chat</span>
-    </button>        
-    <button class="new-win-btn" onclick="openGitSite('https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/code/main-games', 'Games')" title="Games">
-      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSBSMwq2wafWVOkIuWIpr3MKnDchxnAvTvBBzoKHYGujPxS3LqeIVtn3xfK:https://as2.ftcdn.net/jpg/09/32/68/13/1000_F_932681346_3WPdbeuJi70PDFRZRi55elwFEiRf3j9s.jpg&s=10" alt="Wikipedia">
-      <span class="icon-caption">Games</span>
-    </button>
-  </div>
-
+  <main class="desktop" id="desktop" aria-label="Desktop">
+    <div class="desktop-icons" id="desktopIcons"></div>
+  </main>
+  <section class="launcher" id="launcher" aria-label="App launcher">
+    <h2>Find an app</h2>
+    <input id="appSearch" type="search" placeholder="Search apps..." autocomplete="off" aria-label="Search apps">
+    <div class="app-results" id="appResults"></div>
+  </section>
+  <footer class="taskbar">
+    <button class="start-button" id="startButton" aria-label="Open app launcher" title="Apps">⊞</button>
+    <button class="task-search" id="searchButton" aria-label="Search apps">Search apps</button>
+    <div class="running-apps" id="runningApps"></div>
+    <div class="tray"><span id="clock"></span><br><span id="date"></span></div>
+  </footer>
   <script>
-    let highestZIndex = 100;
+    const apps = [
+      { id: 'opium', name: 'Opium', icon: '🌐', url: 'https://wikipedia.org', image: 'https://raw.githubusercontent.com/SirDancelot123/Opium1/refs/heads/main/images/logo/opium-logo.png' },
+      { id: 'wiki', name: 'Wikipedia', icon: '📚', url: 'https://wikipedia.org' },
+      { id: 'chat', name: 'Chat', icon: '💬', url: 'https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/gameweb/chat.html', source: true },
+      { id: 'games', name: 'Games', icon: '🎮', url: 'https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/code/main-games', source: true },
+      { id: 'files', name: 'Files', icon: '📁', kind: 'files' }
+    ];
+    const POSITION_KEY = 'edunexus-desktop-icon-positions-v1';
+    const FILE_KEY = 'edunexus-local-files-v1';
+    const desktop = document.getElementById('desktop');
+    const iconArea = document.getElementById('desktopIcons');
+    const launcher = document.getElementById('launcher');
+    const searchInput = document.getElementById('appSearch');
+    const appResults = document.getElementById('appResults');
+    const runningApps = document.getElementById('runningApps');
+    let topZ = 20;
     let windowCount = 0;
+    const openWindows = new Map();
+    const iconButtons = new Map();
 
-    function bringToFront(winElement) {
-      highestZIndex++;
-      winElement.style.zIndex = highestZIndex;
+    function readJSON(key, fallback) {
+      try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
+      catch (error) { console.error(`Could not read ${key} from localStorage`, error); return fallback; }
     }
-
-    function openApp(website, name) {
-      windowCount++;
-      const appTitle = name || `App #${windowCount}`;
-
-      const offset = ((windowCount - 1) % 8) * 30;
-      const startLeft = 50 + offset;
-      const startTop = 50 + offset;
-
-      const win = document.createElement('div');
-      win.className = 'window';
-      win.style.left = startLeft + 'px';
-      win.style.top = startTop + 'px';
-      bringToFront(win);
-
-      win.innerHTML = `
-        <div class="title-bar">
-          <span>${appTitle}</span>
-          <div class="window-controls">
-            <button class="control-btn minimize-btn" title="Shrink / Expand">–</button>
-            <button class="control-btn maximize-btn" title="Maximize / Restore">□</button>
-            <button class="control-btn close" title="Close">✕</button>
-          </div>
-        </div>
-        <iframe src="${website}" title="${appTitle}"></iframe>
-      `;
-
-      document.body.appendChild(win);
-
-      const handle = win.querySelector('.title-bar');
-      const minimizeBtn = win.querySelector('.minimize-btn');
-      const maximizeBtn = win.querySelector('.maximize-btn');
-      const closeBtn = win.querySelector('.close');
-
-      let isDragging = false;
-      let offsetX = 0;
-      let offsetY = 0;
-
-      let savedState = {
-        left: startLeft + 'px',
-        top: startTop + 'px',
-        width: '450px',
-        height: '320px'
-      };
-
-      function saveCurrentState() {
-        if (!win.classList.contains('minimized') && !win.classList.contains('maximized')) {
-          savedState.left = win.style.left || win.offsetLeft + 'px';
-          savedState.top = win.style.top || win.offsetTop + 'px';
-          savedState.width = win.style.width || win.offsetWidth + 'px';
-          savedState.height = win.style.height || win.offsetHeight + 'px';
-        }
+    function savePositions() {
+      const positions = {};
+      iconButtons.forEach((button, id) => { positions[id] = { left: button.style.left, top: button.style.top }; });
+      try { localStorage.setItem(POSITION_KEY, JSON.stringify(positions)); }
+      catch (error) { showToast(`Could not save icon positions: ${error.message}`); }
+    }
+    function defaultPosition(index) {
+      const col = Math.floor(index / 6);
+      const row = index % 6;
+      return { left: 16 + col * 98, top: 16 + row * 96 };
+    }
+    function makeIcon(app, index, positions) {
+      const button = document.createElement('button');
+      button.className = 'desktop-icon'; button.type = 'button'; button.dataset.app = app.id;
+      button.title = `${app.name} (drag to move)`;
+      const position = positions[app.id];
+      const fallback = defaultPosition(index);
+      button.style.left = `${Number.parseInt(position?.left, 10) || fallback.left}px`;
+      button.style.top = `${Number.parseInt(position?.top, 10) || fallback.top}px`;
+      const glyph = document.createElement('span'); glyph.className = 'glyph'; glyph.textContent = app.icon;
+      if (app.image) {
+        const image = document.createElement('img'); image.src = app.image; image.alt = '';
+        image.onerror = () => { image.remove(); };
+        glyph.replaceChildren(image);
       }
-
-      function restoreSavedState() {
-        win.style.left = savedState.left;
-        win.style.top = savedState.top;
-        win.style.width = savedState.width;
-        win.style.height = savedState.height;
+      const label = document.createElement('span'); label.className = 'label'; label.textContent = app.name;
+      button.append(glyph, label);
+      let startX = 0, startY = 0, initialLeft = 0, initialTop = 0, moved = false;
+      button.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        startX = event.clientX; startY = event.clientY;
+        initialLeft = button.offsetLeft; initialTop = button.offsetTop; moved = false;
+        button.setPointerCapture(event.pointerId);
+      });
+      button.addEventListener('pointermove', event => {
+        if (!button.hasPointerCapture(event.pointerId)) return;
+        const dx = event.clientX - startX, dy = event.clientY - startY;
+        if (Math.abs(dx) + Math.abs(dy) > 5) { moved = true; button.classList.add('selected'); }
+        if (!moved) return;
+        button.style.left = `${Math.max(4, Math.min(initialLeft + dx, desktop.clientWidth - button.offsetWidth - 4))}px`;
+        button.style.top = `${Math.max(4, Math.min(initialTop + dy, desktop.clientHeight - button.offsetHeight - 4))}px`;
+      });
+      button.addEventListener('pointerup', () => {
+        if (moved) { savePositions(); window.setTimeout(() => button.classList.remove('selected'), 250); }
+      });
+      button.addEventListener('click', () => { if (!moved) openApp(app); moved = false; });
+      button.addEventListener('dblclick', event => event.preventDefault());
+      iconArea.append(button); iconButtons.set(app.id, button);
+    }
+    function renderIcons() {
+      const positions = readJSON(POSITION_KEY, {});
+      apps.forEach((app, index) => makeIcon(app, index, positions));
+    }
+    function renderAppResults(query = '') {
+      const matches = apps.filter(app => app.name.toLowerCase().includes(query.trim().toLowerCase()));
+      appResults.replaceChildren();
+      if (!matches.length) {
+        const empty = document.createElement('div'); empty.className = 'empty-results'; empty.textContent = 'No apps found'; appResults.append(empty); return;
       }
-
-      win.addEventListener('mousedown', () => bringToFront(win));
-
-      handle.addEventListener('mousedown', (e) => {
-        if (e.target.closest('.control-btn') || win.classList.contains('maximized')) return;
-        isDragging = true;
-        win.classList.add('dragging');
-        offsetX = e.clientX - win.offsetLeft;
-        offsetY = e.clientY - win.offsetTop;
+      matches.forEach(app => {
+        const button = document.createElement('button'); button.className = 'launcher-app'; button.type = 'button';
+        const icon = document.createElement('span'); icon.className = 'mini'; icon.textContent = app.icon;
+        const name = document.createElement('span'); name.textContent = app.name;
+        button.append(icon, name); button.addEventListener('click', () => { openApp(app); closeLauncher(); }); appResults.append(button);
       });
-
-      const onMouseMove = (e) => {
-        if (!isDragging) return;
-        let newX = e.clientX - offsetX;
-        let newY = e.clientY - offsetY;
-
-        const maxX = window.innerWidth - win.offsetWidth;
-        const maxY = window.innerHeight - win.offsetHeight;
-        newX = Math.max(0, Math.min(newX, maxX));
-        newY = Math.max(0, Math.min(newY, maxY));
-
-        win.style.left = newX + 'px';
-        win.style.top = newY + 'px';
-      };
-
-      const onMouseUp = () => {
-        if (isDragging) {
-          isDragging = false;
-          win.classList.remove('dragging');
-        }
-      };
-
-      window.addEventListener('mousemove', onMouseMove);
-      window.addEventListener('mouseup', onMouseUp);
-
-      minimizeBtn.addEventListener('click', () => {
-        const isMinimized = win.classList.contains('minimized');
-        if (!isMinimized) {
-          saveCurrentState();
-          win.classList.remove('maximized');
-          maximizeBtn.textContent = '□';
-          win.classList.add('minimized');
-          minimizeBtn.textContent = '+';
-        } else {
-          win.classList.remove('minimized');
-          restoreSavedState();
-          minimizeBtn.textContent = '–';
-        }
-      });
-
-      maximizeBtn.addEventListener('click', () => {
-        const isMaximized = win.classList.contains('maximized');
-        if (!isMaximized) {
-          saveCurrentState();
-          win.classList.remove('minimized');
-          minimizeBtn.textContent = '–';
-          win.classList.add('maximized');
-          maximizeBtn.textContent = '❐';
-        } else {
-          win.classList.remove('maximized');
-          restoreSavedState();
-          maximizeBtn.textContent = '□';
-        }
-      });
-
-      handle.addEventListener('dblclick', (e) => {
-        if (!e.target.closest('.control-btn')) {
-          maximizeBtn.click();
-        }
-      });
-
-      closeBtn.addEventListener('click', () => {
-        window.removeEventListener('mousemove', onMouseMove);
-        window.removeEventListener('mouseup', onMouseUp);
-        win.remove();
-      });
-
-      return win;
     }
-async function openGitSite(gitsite, name) {
-  // Reuse openApp with a blank page so you don't duplicate window logic
-  const win = openApp('about:blank', name);
-  const iframe = win.querySelector('iframe');
-
-  try {
-    const response = await fetch(gitsite);
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+    function openLauncher() {
+      launcher.classList.add('open'); renderAppResults(searchInput.value); searchInput.focus();
     }
-    const htmlContent = await response.text();
-    
-    // Assigning directly to .srcdoc avoids quote-escaping issues
-    iframe.srcdoc = htmlContent;
-  } catch (error) {
-    console.error('Failed to fetch data:', error);
-    iframe.srcdoc = `<p style="font-family:sans-serif;padding:16px;">Failed to load content.</p>`;
-  }
-}
+    function closeLauncher() { launcher.classList.remove('open'); searchInput.value = ''; }
+    document.getElementById('startButton').addEventListener('click', () => launcher.classList.contains('open') ? closeLauncher() : openLauncher());
+    document.getElementById('searchButton').addEventListener('click', openLauncher);
+    searchInput.addEventListener('input', () => renderAppResults(searchInput.value));
+    document.addEventListener('pointerdown', event => {
+      if (!launcher.contains(event.target) && event.target.id !== 'startButton' && event.target.id !== 'searchButton') closeLauncher();
+    });
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openLauncher(); }
+      if (event.key === 'Escape') closeLauncher();
+    });
 
+    function focusWindow(win) {
+      topZ += 1; win.style.zIndex = topZ;
+      document.querySelectorAll('.task-app').forEach(button => button.classList.toggle('active', button.dataset.window === win.dataset.window));
+    }
+    function openApp(app) {
+      const existing = openWindows.get(app.id);
+      if (existing && existing.isConnected) { existing.classList.remove('hidden'); focusWindow(existing); return existing; }
+      const offset = (windowCount++ % 8) * 28;
+      const win = document.createElement('section');
+      win.className = 'window'; win.dataset.window = `${app.id}-${windowCount}`;
+      win.style.left = `${Math.max(10, Math.min(80 + offset, window.innerWidth - 340))}px`;
+      win.style.top = `${Math.max(10, Math.min(55 + offset, window.innerHeight - 260))}px`;
+      win.style.zIndex = ++topZ;
+      const titleBar = document.createElement('header'); titleBar.className = 'title-bar';
+      const title = document.createElement('span'); title.className = 'window-title'; title.textContent = app.name;
+      const controls = document.createElement('div'); controls.className = 'window-controls';
+      const minimize = controlButton('−', 'Minimize');
+      const maximize = controlButton('□', 'Maximize');
+      const close = controlButton('×', 'Close'); close.classList.add('close');
+      controls.append(minimize, maximize, close); titleBar.append(title, controls);
+      const content = document.createElement('div'); content.className = 'window-content';
+      win.append(titleBar, content); desktop.append(win);
+      win.addEventListener('pointerdown', () => focusWindow(win));
+      if (app.kind === 'files') renderFiles(content);
+      else {
+        const frame = document.createElement('iframe'); frame.title = app.name;
+        if (app.source) loadSourceApp(app.url, frame); else frame.src = app.url;
+        content.append(frame);
+      }
+      let saved = null;
+      minimize.addEventListener('click', () => {
+        if (!win.classList.contains('hidden')) { win.classList.add('hidden'); setTaskActive(win, false); }
+        else { win.classList.remove('hidden'); focusWindow(win); }
+      });
+      maximize.addEventListener('click', () => {
+        if (win.classList.toggle('maximized')) {
+          saved = { left: win.style.left, top: win.style.top, width: win.style.width, height: win.style.height };
+          maximize.textContent = '❐';
+        } else {
+          if (saved) Object.assign(win.style, saved);
+          maximize.textContent = '□';
+        }
+      });
+      close.addEventListener('click', () => {
+        win.remove(); openWindows.delete(app.id);
+        const task = runningApps.querySelector(`[data-window="${win.dataset.window}"]`); if (task) task.remove();
+      });
+      let dragging = false, offsetX = 0, offsetY = 0;
+      titleBar.addEventListener('pointerdown', event => {
+        if (event.target.closest('button') || win.classList.contains('maximized')) return;
+        dragging = true; titleBar.setPointerCapture(event.pointerId);
+        offsetX = event.clientX - win.offsetLeft; offsetY = event.clientY - win.offsetTop;
+      });
+      titleBar.addEventListener('pointermove', event => {
+        if (!dragging || !titleBar.hasPointerCapture(event.pointerId)) return;
+        win.style.left = `${Math.max(0, Math.min(event.clientX - offsetX, innerWidth - Math.min(win.offsetWidth, innerWidth)))}px`;
+        win.style.top = `${Math.max(0, Math.min(event.clientY - offsetY, innerHeight - 58 - 44))}px`;
+      });
+      titleBar.addEventListener('pointerup', () => { dragging = false; });
+      const task = document.createElement('button'); task.className = 'task-app active'; task.type = 'button'; task.dataset.window = win.dataset.window; task.title = app.name;
+      const taskIcon = document.createElement('span'); taskIcon.textContent = app.icon;
+      const taskName = document.createElement('span'); taskName.textContent = app.name;
+      task.append(taskIcon, taskName);
+      task.addEventListener('click', () => {
+        if (!win.isConnected) return;
+        if (!win.classList.contains('hidden') && win.style.zIndex === String(topZ)) { win.classList.add('hidden'); setTaskActive(win, false); }
+        else { win.classList.remove('hidden'); focusWindow(win); }
+      });
+      runningApps.append(task); openWindows.set(app.id, win); return win;
+    }
+    function controlButton(text, label) {
+      const button = document.createElement('button'); button.className = 'control-btn'; button.type = 'button'; button.textContent = text; button.title = label; button.setAttribute('aria-label', label); return button;
+    }
+    function setTaskActive(win, active) {
+      const task = runningApps.querySelector(`[data-window="${win.dataset.window}"]`); if (task) task.classList.toggle('active', active);
+    }
+    async function loadSourceApp(url, frame) {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Request failed (${response.status})`);
+        frame.srcdoc = await response.text();
+      } catch (error) {
+        console.error('Failed to load app content', error);
+        frame.srcdoc = `<main style="font:16px system-ui;padding:24px;color:#334155"><h2>Could not load this app</h2><p>${escapeHTML(error.message)}</p></main>`;
+      }
+    }
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+    }
+
+    function readFiles() {
+      const files = readJSON(FILE_KEY, []);
+      return Array.isArray(files) ? files.filter(file => file && typeof file.id === 'string' && typeof file.name === 'string' && typeof file.data === 'string') : [];
+    }
+    function formatSize(size) {
+      if (size < 1024) return `${size} B`;
+      if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+      return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+    }
+    function renderFiles(container) {
+      container.replaceChildren();
+      const shell = document.createElement('div'); shell.className = 'files-app';
+      const toolbar = document.createElement('div'); toolbar.className = 'files-toolbar';
+      const heading = document.createElement('h2'); heading.textContent = 'My files';
+      const uploadLabel = document.createElement('label'); uploadLabel.className = 'upload-button'; uploadLabel.textContent = '＋ Upload';
+      const input = document.createElement('input'); input.type = 'file'; input.multiple = true; input.setAttribute('aria-label', 'Upload files');
+      uploadLabel.append(input); toolbar.append(heading, uploadLabel);
+      const note = document.createElement('div'); note.className = 'files-note'; note.textContent = 'Files are stored in this browser on this device.';
+      const list = document.createElement('div'); list.className = 'file-list';
+      shell.append(toolbar, note, list); container.append(shell);
+      const refresh = () => {
+        list.replaceChildren(); const files = readFiles();
+        if (!files.length) {
+          const empty = document.createElement('div'); empty.className = 'files-empty';
+          const title = document.createElement('strong'); title.textContent = 'Your files will appear here';
+          const text = document.createElement('span'); text.textContent = 'Upload a file to keep it available in this browser.';
+          empty.append(title, text); list.append(empty); return;
+        }
+        files.forEach(file => {
+          const row = document.createElement('div'); row.className = 'file-row';
+          const icon = document.createElement('span'); icon.className = 'file-icon'; icon.textContent = file.type.startsWith('image/') ? '🖼️' : file.type === 'application/pdf' ? '📕' : '📄';
+          const meta = document.createElement('div'); meta.className = 'file-meta';
+          const name = document.createElement('div'); name.className = 'file-name'; name.textContent = file.name;
+          const size = document.createElement('div'); size.className = 'file-size'; size.textContent = `${formatSize(file.size)} · ${new Date(file.addedAt).toLocaleDateString()}`;
+          meta.append(name, size);
+          const open = document.createElement('button'); open.type = 'button'; open.textContent = 'Open'; open.addEventListener('click', () => openSavedFile(file));
+          const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'delete-file'; remove.textContent = 'Delete';
+          remove.addEventListener('click', () => {
+            try { localStorage.setItem(FILE_KEY, JSON.stringify(readFiles().filter(item => item.id !== file.id))); refresh(); showToast(`${file.name} deleted`); }
+            catch (error) { showToast(`Could not delete file: ${error.message}`); }
+          });
+          row.append(icon, meta, open, remove); list.append(row);
+        });
+      };
+      input.addEventListener('change', async () => {
+        const selected = Array.from(input.files || []); input.value = '';
+        for (const file of selected) {
+          try {
+            const data = await readAsDataURL(file);
+            const files = readFiles();
+            files.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, name: file.name, type: file.type || 'application/octet-stream', size: file.size, addedAt: new Date().toISOString(), data });
+            localStorage.setItem(FILE_KEY, JSON.stringify(files));
+          } catch (error) {
+            console.error('Could not save uploaded file', error);
+            showToast(error.name === 'QuotaExceededError' ? 'Browser storage is full. Delete some files and try again.' : `Could not save ${file.name}: ${error.message}`);
+          }
+        }
+        refresh();
+      });
+      refresh();
+    }
+    function readAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Invalid file data'));
+        reader.onerror = () => reject(reader.error || new Error('File could not be read'));
+        reader.readAsDataURL(file);
+      });
+    }
+    function openSavedFile(file) {
+      const previewApp = { id: `preview-${file.id}`, name: file.name, icon: '📄' };
+      const win = openApp(previewApp); const content = win.querySelector('.window-content'); content.replaceChildren();
+      const preview = document.createElement('div'); preview.className = 'preview';
+      if (file.type.startsWith('image/')) {
+        const image = document.createElement('img'); image.src = file.data; image.alt = file.name; preview.append(image);
+      } else if (file.type === 'application/pdf') {
+        const frame = document.createElement('iframe'); frame.title = file.name; frame.src = file.data; preview.append(frame);
+      } else if (file.type.startsWith('text/') || /\.(txt|md|json|csv|log|html|xml)$/i.test(file.name)) {
+        const pre = document.createElement('pre');
+        try { const response = awaitDataURL(file.data); response.then(text => { pre.textContent = text; }).catch(error => { pre.textContent = `Unable to open file: ${error.message}`; }); }
+        catch (error) { pre.textContent = `Unable to open file: ${error.message}`; }
+        preview.append(pre);
+      } else {
+        const message = document.createElement('p'); message.textContent = 'Preview is not available for this file type.';
+        const link = document.createElement('a'); link.href = file.data; link.download = file.name; link.textContent = 'Download file'; link.style.color = '#2563eb';
+        preview.append(message, link);
+      }
+      content.append(preview);
+    }
+    async function awaitDataURL(data) {
+      const response = await fetch(data); return response.text();
+    }
+    let toastTimer;
+    function showToast(message) {
+      document.querySelector('.toast')?.remove();
+      const toast = document.createElement('div'); toast.className = 'toast'; toast.setAttribute('role', 'status'); toast.textContent = message; document.body.append(toast);
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.remove(), 3500);
+    }
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      document.getElementById('date').textContent = now.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    }
+    window.addEventListener('resize', () => {
+      iconButtons.forEach(button => {
+        button.style.left = `${Math.max(4, Math.min(button.offsetLeft, desktop.clientWidth - button.offsetWidth - 4))}px`;
+        button.style.top = `${Math.max(4, Math.min(button.offsetTop, desktop.clientHeight - button.offsetHeight - 4))}px`;
+      }); savePositions();
+    });
+    renderIcons(); renderAppResults(); updateClock(); setInterval(updateClock, 30000);
   </script>
 </body>
 </html>
