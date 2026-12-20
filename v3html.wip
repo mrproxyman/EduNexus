@@ -460,12 +460,27 @@
           print([
             'Files: ls, cat <file>, touch <file>, write <file> <text>, append <file> <text>, mv <old> <new>, cp <source> <copy>, rm <file>, open <file>, download <file>',
             'Apps: apps, app add "<name>" <https-url>, app remove "<name>", launch "<name>"',
-            'Other: pwd, whoami, date, echo <text>, clear, help',
+            'Other: pwd, whoami, date, echo <text>, clear, clear-data, help',
             'Tip: quote names or text that contain spaces. Files are flat; this terminal cannot access your device or run system commands.'
           ].join('\n'));
           return;
         case 'clear':
           clearOutput(); return;
+        case 'clear-data':
+        case 'clear-client-data':
+          if (args.length === 0) {
+            print('This permanently deletes uploaded files, custom apps, and saved desktop icon positions for this EduNexus client.');
+            print('To confirm, run: clear-data confirm');
+            return;
+          }
+          if (args.length !== 1 || args[0].toLowerCase() !== 'confirm') throw new Error('Usage: clear-data [confirm]');
+          try {
+            clearClientData();
+            print('Client data cleared. Uploaded files, custom apps, and icon positions were removed.');
+          } catch (error) {
+            print(`Could not clear all client data: ${error.message}`, true);
+          }
+          return;
         case 'pwd':
           print('/'); return;
         case 'whoami':
@@ -573,6 +588,18 @@
         default:
           print(`Unknown command: ${command}. Type "help" to see available commands.`, true);
       }
+    }
+
+    function clearClientData() {
+      const customAppIds = apps.filter(app => app.custom).map(app => app.id);
+      const previewIds = readFiles().map(file => `preview-${file.id}`);
+      [FILE_KEY, CUSTOM_APPS_KEY, POSITION_KEY].forEach(key => localStorage.removeItem(key));
+      window.dispatchEvent(new Event('edunexus-files-changed'));
+      [...new Set([...customAppIds, ...previewIds])].forEach(id => {
+        openWindows.get(id)?.querySelector('.control-btn.close')?.click();
+      });
+      apps = [...builtInApps];
+      refreshApps();
     }
 
     function readFiles() {
