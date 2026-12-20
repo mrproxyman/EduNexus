@@ -120,6 +120,14 @@
     .preview iframe { width: 100%; height: 100%; border: 0; }
     .preview.html-preview { padding: 0; overflow: hidden; }
     .preview audio, .preview video { display: block; width: 100%; max-height: 100%; margin: auto; }
+    .terminal-app { height: 100%; min-height: 0; display: flex; flex-direction: column; background: #0b1020; color: #dbeafe; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .terminal-output { flex: 1; min-height: 0; overflow: auto; padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+    .terminal-line { margin-bottom: 5px; }
+    .terminal-line.command { color: #86efac; }
+    .terminal-line.error { color: #fca5a5; }
+    .terminal-form { display: flex; align-items: center; gap: 9px; padding: 10px 14px; border-top: 1px solid #263449; }
+    .terminal-prompt { color: #4ade80; white-space: nowrap; }
+    .terminal-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #f8fafc; font: inherit; user-select: text; }
     .toast { position: fixed; z-index: 1000004; left: 50%; bottom: 76px; transform: translateX(-50%); max-width: calc(100vw - 24px); padding: 11px 16px; border: 1px solid var(--line); border-radius: 10px; background: rgba(15,23,42,.94); box-shadow: 0 10px 32px #0005; color: white; }
     @media (max-width: 600px) {
       .taskbar { gap: 6px; padding: 0 8px; }
@@ -149,13 +157,16 @@
     <div class="tray"><span id="clock"></span><br><span id="date"></span></div>
   </footer>
   <script>
-    const apps = [
+    const CUSTOM_APPS_KEY = 'edunexus-custom-apps-v1';
+    const builtInApps = [
       { id: 'opium', name: 'Opium', icon: '🌐', url: 'https://wikipedia.org', image: 'https://raw.githubusercontent.com/SirDancelot123/Opium1/refs/heads/main/images/logo/opium-logo.png' },
       { id: 'wiki', name: 'Wikipedia', icon: '📚', url: 'https://wikipedia.org' },
       { id: 'chat', name: 'Chat', icon: '💬', url: 'https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/gameweb/chat.html', source: true },
       { id: 'games', name: 'Games', icon: '🎮', url: 'https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/code/main-games', source: true },
-      { id: 'files', name: 'Files', icon: '📁', kind: 'files' }
+      { id: 'files', name: 'Files', icon: '📁', kind: 'files' },
+      { id: 'terminal', name: 'Terminal', icon: '⌨️', kind: 'terminal' }
     ];
+    let apps = [...builtInApps, ...readCustomApps()];
     const POSITION_KEY = 'edunexus-desktop-icon-positions-v1';
     const FILE_KEY = 'edunexus-local-files-v1';
     const desktop = document.getElementById('desktop');
@@ -172,6 +183,27 @@
     function readJSON(key, fallback) {
       try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
       catch (error) { console.error(`Could not read ${key} from localStorage`, error); return fallback; }
+    }
+    function readCustomApps() {
+      const saved = readJSON(CUSTOM_APPS_KEY, []);
+      if (!Array.isArray(saved)) return [];
+      const names = new Set(builtInApps.map(app => app.name.toLowerCase()));
+      return saved.flatMap(app => {
+        if (!app || typeof app.id !== 'string' || !app.id.startsWith('custom-') || typeof app.name !== 'string' || typeof app.url !== 'string') return [];
+        const name = app.name.trim();
+        if (!name || name.length > 40 || names.has(name.toLowerCase())) return [];
+        try {
+          const url = new URL(app.url);
+          if (url.protocol !== 'https:' || url.username || url.password) return [];
+          names.add(name.toLowerCase());
+          return [{ id: app.id, name, icon: '🧩', url: url.href, custom: true }];
+        } catch {
+          return [];
+        }
+      });
+    }
+    function saveCustomApps(customApps) {
+      localStorage.setItem(CUSTOM_APPS_KEY, JSON.stringify(customApps.map(({ id, name, url }) => ({ id, name, url }))));
     }
     function savePositions() {
       const positions = {};
@@ -223,8 +255,14 @@
       iconArea.append(button); iconButtons.set(app.id, button);
     }
     function renderIcons() {
+      iconArea.replaceChildren();
+      iconButtons.clear();
       const positions = readJSON(POSITION_KEY, {});
       apps.forEach((app, index) => makeIcon(app, index, positions));
+    }
+    function refreshApps() {
+      renderIcons();
+      renderAppResults(searchInput.value);
     }
     function renderAppResults(query = '') {
       const matches = apps.filter(app => app.name.toLowerCase().includes(query.trim().toLowerCase()));
@@ -278,6 +316,7 @@
       win.append(titleBar, content); desktop.append(win);
       win.addEventListener('pointerdown', () => focusWindow(win));
       if (app.kind === 'files') renderFiles(content);
+      else if (app.kind === 'terminal') renderTerminal(content);
       else {
         const frame = document.createElement('iframe'); frame.title = app.name;
         if (app.source) loadSourceApp(app.url, frame); else frame.src = app.url;
@@ -344,9 +383,205 @@
       return String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
     }
 
+    function renderTerminal(container) {
+      container.replaceChildren();
+      const terminal = document.createElement('div'); terminal.className = 'terminal-app';
+      const output = document.createElement('div'); output.className = 'terminal-output'; output.setAttribute('aria-live', 'polite');
+      const form = document.createElement('form'); form.className = 'terminal-form';
+      const prompt = document.createElement('span'); prompt.className = 'terminal-prompt'; prompt.textContent = 'nexus:/$';
+      const input = document.createElement('input'); input.className = 'terminal-input'; input.type = 'text'; input.autocomplete = 'off'; input.spellcheck = false; input.setAttribute('aria-label', 'Terminal command');
+      form.append(prompt, input); terminal.append(output, form); container.append(terminal);
+      const history = []; let historyIndex = 0;
+      let commandQueue = Promise.resolve();
+      const print = (text, isError = false) => {
+        const line = document.createElement('div'); line.className = `terminal-line${isError ? ' error' : ''}`; line.textContent = text; output.append(line);
+        output.scrollTop = output.scrollHeight;
+      };
+      const clearOutput = () => output.replaceChildren();
+      print('EduNexus local terminal · type "help" for commands. This terminal only changes this desktop.');
+      input.focus();
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const command = input.value; input.value = '';
+        const line = document.createElement('div'); line.className = 'terminal-line command'; line.textContent = `nexus:/$ ${command}`; output.append(line);
+        if (command.trim()) { history.push(command); historyIndex = history.length; }
+        commandQueue = commandQueue.then(() => runTerminalCommand(command, print, clearOutput)).catch(error => print(error.message || 'Command failed.', true));
+      });
+      input.addEventListener('keydown', event => {
+        if (event.key === 'ArrowUp' && history.length) { event.preventDefault(); historyIndex = Math.max(0, historyIndex - 1); input.value = history[historyIndex]; }
+        if (event.key === 'ArrowDown' && history.length) { event.preventDefault(); historyIndex = Math.min(history.length, historyIndex + 1); input.value = history[historyIndex] || ''; }
+      });
+    }
+
+    function tokenizeCommand(command) {
+      const tokens = []; let token = ''; let quote = ''; let escaped = false; let active = false;
+      for (const character of command) {
+        if (escaped) { token += character; escaped = false; continue; }
+        if (quote && character === '\\') { escaped = true; continue; }
+        if (quote) {
+          if (character === quote) quote = '';
+          else token += character;
+          continue;
+        }
+        if (character === '"' || character === "'") { quote = character; active = true; continue; }
+        if (/\s/.test(character)) {
+          if (active) { tokens.push(token); token = ''; active = false; }
+          continue;
+        }
+        token += character; active = true;
+      }
+      if (escaped || quote) throw new Error('Unclosed quote or escape.');
+      if (active) tokens.push(token);
+      return tokens;
+    }
+
+    function validateTerminalFilename(name) {
+      if (!name || name.length > 180 || name === '.' || name === '..' || /[/\\\0-\x1f]/.test(name)) {
+        throw new Error('Use a filename without folders or control characters.');
+      }
+      return name;
+    }
+
+    function textToDataURL(text) {
+      const bytes = new TextEncoder().encode(text); let binary = '';
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      return `data:text/plain;charset=utf-8;base64,${btoa(binary)}`;
+    }
+
+    async function runTerminalCommand(rawCommand, print, clearOutput) {
+      let tokens;
+      try { tokens = tokenizeCommand(rawCommand); }
+      catch (error) { print(error.message, true); return; }
+      if (!tokens.length) return;
+      const [command, ...args] = tokens;
+      const fileByName = name => readFiles().find(file => file.name === name);
+      switch (command.toLowerCase()) {
+        case 'help':
+          print([
+            'Files: ls, cat <file>, touch <file>, write <file> <text>, append <file> <text>, mv <old> <new>, cp <source> <copy>, rm <file>, open <file>, download <file>',
+            'Apps: apps, app add "<name>" <https-url>, app remove "<name>", launch "<name>"',
+            'Other: pwd, whoami, date, echo <text>, clear, help',
+            'Tip: quote names or text that contain spaces. Files are flat; this terminal cannot access your device or run system commands.'
+          ].join('\n'));
+          return;
+        case 'clear':
+          clearOutput(); return;
+        case 'pwd':
+          print('/'); return;
+        case 'whoami':
+          print('guest@edunexus'); return;
+        case 'date':
+          print(new Date().toString()); return;
+        case 'echo':
+          print(args.join(' ')); return;
+        case 'ls':
+        case 'files': {
+          const files = readFiles();
+          print(files.length ? files.map(file => `${file.name}  ${formatSize(file.size)}`).join('\n') : 'No files yet.');
+          return;
+        }
+        case 'cat': {
+          if (args.length !== 1) throw new Error('Usage: cat <file>');
+          const file = fileByName(args[0]);
+          if (!file) throw new Error(`File not found: ${args[0]}`);
+          if (!(file.type || '').startsWith('text/') && !/\.(txt|md|json|csv|log|html?|xml)$/i.test(file.name)) throw new Error('cat only reads text files.');
+          print(await readDataURLAsText(file.data));
+          return;
+        }
+        case 'touch': {
+          if (args.length !== 1) throw new Error('Usage: touch <file>');
+          const name = validateTerminalFilename(args[0]); const files = readFiles();
+          if (files.some(file => file.name === name)) throw new Error(`File already exists: ${name}`);
+          const now = new Date().toISOString();
+          files.push({ id: `terminal-${Date.now()}-${Math.random().toString(36).slice(2)}`, name, type: 'text/plain', size: 0, addedAt: now, data: textToDataURL('') });
+          saveFiles(files); print(`Created ${name}`); return;
+        }
+        case 'write':
+        case 'append': {
+          if (args.length < 2) throw new Error(`Usage: ${command.toLowerCase()} <file> <text>`);
+          const name = validateTerminalFilename(args[0]); const files = readFiles(); const index = files.findIndex(file => file.name === name);
+          let text = args.slice(1).join(' ');
+          if (command.toLowerCase() === 'append') {
+            if (index < 0) throw new Error(`File not found: ${name}`);
+            text = await readDataURLAsText(files[index].data) + text;
+          }
+          const old = index >= 0 ? files[index] : null;
+          const now = new Date().toISOString();
+          const updated = { id: old?.id || `terminal-${Date.now()}-${Math.random().toString(36).slice(2)}`, name, type: 'text/plain', size: new TextEncoder().encode(text).length, addedAt: old?.addedAt || now, data: textToDataURL(text) };
+          if (index >= 0) files[index] = updated; else files.push(updated);
+          saveFiles(files); print(`Saved ${name} (${formatSize(updated.size)})`); return;
+        }
+        case 'mv':
+        case 'cp': {
+          if (args.length !== 2) throw new Error(`Usage: ${command.toLowerCase()} <source> <destination>`);
+          const sourceName = validateTerminalFilename(args[0]); const destination = validateTerminalFilename(args[1]); const files = readFiles();
+          const index = files.findIndex(file => file.name === sourceName);
+          if (index < 0) throw new Error(`File not found: ${sourceName}`);
+          if (files.some(file => file.name === destination)) throw new Error(`File already exists: ${destination}`);
+          if (command.toLowerCase() === 'mv') files[index] = { ...files[index], name: destination };
+          else files.push({ ...files[index], id: `terminal-${Date.now()}-${Math.random().toString(36).slice(2)}`, name: destination, addedAt: new Date().toISOString() });
+          saveFiles(files); print(`${command.toLowerCase() === 'mv' ? 'Renamed' : 'Copied'} ${sourceName} → ${destination}`); return;
+        }
+        case 'rm': {
+          if (args.length !== 1) throw new Error('Usage: rm <file>');
+          const name = args[0]; const files = readFiles();
+          if (!files.some(file => file.name === name)) throw new Error(`File not found: ${name}`);
+          saveFiles(files.filter(file => file.name !== name)); print(`Removed ${name}`); return;
+        }
+        case 'open':
+        case 'download': {
+          if (args.length !== 1) throw new Error(`Usage: ${command.toLowerCase()} <file>`);
+          const file = fileByName(args[0]);
+          if (!file) throw new Error(`File not found: ${args[0]}`);
+          if (command.toLowerCase() === 'open') openSavedFile(file);
+          else { const link = document.createElement('a'); link.href = file.data; link.download = file.name; link.click(); }
+          print(`${command.toLowerCase() === 'open' ? 'Opened' : 'Downloading'} ${file.name}`); return;
+        }
+        case 'apps':
+          print(apps.map(app => `${app.name}${app.custom ? ' (custom)' : ''}`).join('\n')); return;
+        case 'launch': {
+          const name = args.join(' '); const app = apps.find(item => item.name.toLowerCase() === name.toLowerCase());
+          if (!app) throw new Error(`App not found: ${name}`);
+          openApp(app); print(`Launched ${app.name}`); return;
+        }
+        case 'app': {
+          const action = args[0]?.toLowerCase();
+          if (action === 'add') {
+            if (args.length !== 3) throw new Error('Usage: app add "<name>" <https-url>');
+            const name = args[1].trim();
+            if (!name || name.length > 40 || /[\x00-\x1f]/.test(name)) throw new Error('App names must be 1–40 printable characters.');
+            if (apps.some(app => app.name.toLowerCase() === name.toLowerCase())) throw new Error(`An app named "${name}" already exists.`);
+            let url;
+            try { url = new URL(args[2]); } catch { throw new Error('Enter a valid HTTPS URL.'); }
+            if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Only HTTPS app URLs without embedded credentials are allowed.');
+            const app = { id: `custom-${Date.now()}-${Math.random().toString(36).slice(2)}`, name, icon: '🧩', url: url.href, custom: true };
+            const customApps = [...apps.filter(item => item.custom), app];
+            saveCustomApps(customApps); apps = [...builtInApps, ...customApps]; refreshApps();
+            print(`Added ${name}. It is now in the launcher and on the desktop.`); return;
+          }
+          if (action === 'remove') {
+            if (args.length < 2) throw new Error('Usage: app remove "<name>"');
+            const name = args.slice(1).join(' '); const app = apps.find(item => item.custom && item.name.toLowerCase() === name.toLowerCase());
+            if (!app) throw new Error(`Custom app not found: ${name}`);
+            const customApps = apps.filter(item => item.custom && item.id !== app.id);
+            saveCustomApps(customApps); apps = [...builtInApps, ...customApps];
+            const existing = openWindows.get(app.id); existing?.querySelector('.control-btn.close')?.click();
+            refreshApps(); print(`Removed custom app ${app.name}.`); return;
+          }
+          throw new Error('Usage: app add "<name>" <https-url> | app remove "<name>"');
+        }
+        default:
+          print(`Unknown command: ${command}. Type "help" to see available commands.`, true);
+      }
+    }
+
     function readFiles() {
       const files = readJSON(FILE_KEY, []);
       return Array.isArray(files) ? files.filter(file => file && typeof file.id === 'string' && typeof file.name === 'string' && typeof file.data === 'string') : [];
+    }
+    function saveFiles(files) {
+      localStorage.setItem(FILE_KEY, JSON.stringify(files));
+      window.dispatchEvent(new Event('edunexus-files-changed'));
     }
     function formatSize(size) {
       if (size < 1024) return `${size} B`;
@@ -383,12 +618,15 @@
           const open = document.createElement('button'); open.type = 'button'; open.textContent = 'Open'; open.addEventListener('click', () => openSavedFile(file));
           const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'delete-file'; remove.textContent = 'Delete';
           remove.addEventListener('click', () => {
-            try { localStorage.setItem(FILE_KEY, JSON.stringify(readFiles().filter(item => item.id !== file.id))); refresh(); showToast(`${file.name} deleted`); }
+            try { saveFiles(readFiles().filter(item => item.id !== file.id)); showToast(`${file.name} deleted`); }
             catch (error) { showToast(`Could not delete file: ${error.message}`); }
           });
           row.append(icon, meta, open, remove); list.append(row);
         });
       };
+      const eventController = new AbortController();
+      window.addEventListener('edunexus-files-changed', refresh, { signal: eventController.signal });
+      container.closest('.window')?.querySelector('.control-btn.close')?.addEventListener('click', () => eventController.abort(), { once: true });
       input.addEventListener('change', async () => {
         const selected = Array.from(input.files || []); input.value = '';
         for (const file of selected) {
@@ -396,7 +634,7 @@
             const data = await readAsDataURL(file);
             const files = readFiles();
             files.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, name: file.name, type: file.type || 'application/octet-stream', size: file.size, addedAt: new Date().toISOString(), data });
-            localStorage.setItem(FILE_KEY, JSON.stringify(files));
+            saveFiles(files);
           } catch (error) {
             console.error('Could not save uploaded file', error);
             showToast(error.name === 'QuotaExceededError' ? 'Browser storage is full. Delete some files and try again.' : `Could not save ${file.name}: ${error.message}`);
