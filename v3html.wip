@@ -129,6 +129,27 @@
     .terminal-prompt { color: #4ade80; white-space: nowrap; }
     .terminal-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #f8fafc; font: inherit; user-select: text; }
     .toast { position: fixed; z-index: 1000004; left: 50%; bottom: 76px; transform: translateX(-50%); max-width: calc(100vw - 24px); padding: 11px 16px; border: 1px solid var(--line); border-radius: 10px; background: rgba(15,23,42,.94); box-shadow: 0 10px 32px #0005; color: white; }
+    .account-button { display: flex; align-items: center; gap: 8px; max-width: 180px; height: 40px; padding: 4px 10px 4px 5px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.09); cursor: pointer; }
+    .account-button:hover { background: rgba(255,255,255,.18); }
+    .account-avatar { display: grid; width: 30px; height: 30px; flex: none; place-items: center; overflow: hidden; border-radius: 50%; background: #2563eb; color: white; font-weight: 700; }
+    .account-avatar img, .account-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .account-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #account-gate, #account-panel { position: fixed; z-index: 1000005; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: 20px; background: rgba(7, 13, 25, .88); backdrop-filter: blur(18px); }
+    #account-gate.hidden, #account-panel.hidden { display: none; }
+    .account-card { width: min(420px, 100%); padding: 28px; border: 1px solid rgba(255,255,255,.2); border-radius: 20px; background: rgba(17,26,42,.97); box-shadow: 0 28px 80px #0008; }
+    .account-card h1, .account-card h2 { margin: 0; font-size: 23px; }
+    .account-card > p { margin: 7px 0 22px; color: #b7c3d6; }
+    .account-card label { display: block; margin: 12px 0 5px; color: #d7e3f5; font-size: 12px; font-weight: 650; }
+    .account-card input:not([type="file"]) { width: 100%; height: 42px; padding: 0 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 9px; outline: none; background: rgba(255,255,255,.08); color: white; }
+    .account-card input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(96,165,250,.2); }
+    .account-card input[type="file"] { width: 100%; color: #cbd5e1; font-size: 12px; }
+    .account-card button { width: 100%; min-height: 41px; margin-top: 12px; border: 0; border-radius: 9px; background: #2563eb; color: white; font-weight: 650; cursor: pointer; }
+    .account-card button:hover { background: #1d4ed8; }
+    .account-card button:disabled { cursor: wait; opacity: .65; }
+    .account-card button.account-secondary { background: transparent; color: #cbd5e1; font-weight: 500; }
+    .account-card button.account-secondary:hover { background: rgba(255,255,255,.08); }
+    .account-feedback { min-height: 20px; margin: 10px 0 0 !important; color: #fbbf24 !important; font-size: 13px; }
+    .account-preview { display: grid; width: 76px; height: 76px; margin: 0 auto 12px; place-items: center; overflow: hidden; border: 2px solid rgba(255,255,255,.2); border-radius: 50%; background: #2563eb; color: white; font-size: 26px; font-weight: 700; }
     @media (max-width: 600px) {
       .taskbar { gap: 6px; padding: 0 8px; }
       .task-search { width: 45px; font-size: 0; padding: 0; text-align: center; }
@@ -138,6 +159,9 @@
       .tray { min-width: 54px; }
       .window { left: 8px !important; width: calc(100vw - 16px) !important; }
       .app-results { grid-template-columns: repeat(2, 1fr); }
+      .account-button { padding-right: 5px; }
+      .account-label { display: none; }
+      .account-card { padding: 22px; }
     }
   </style>
 </head>
@@ -154,9 +178,348 @@
     <button class="start-button" id="startButton" aria-label="Open app launcher" title="Apps">⊞</button>
     <button class="task-search" id="searchButton" aria-label="Search apps">Search apps</button>
     <div class="running-apps" id="runningApps"></div>
+    <button class="account-button" id="accountButton" type="button" aria-label="Account settings">
+      <span class="account-avatar" id="accountAvatar">?</span>
+      <span class="account-label" id="accountName">Account</span>
+    </button>
     <div class="tray"><span id="clock"></span><br><span id="date"></span></div>
   </footer>
+  <section id="account-gate" aria-label="Account sign in">
+    <form class="account-card" id="account-form">
+      <h1 id="account-heading">Welcome to EduNexus</h1>
+      <p id="account-description">Sign in or create an account to continue to your desktop and chat.</p>
+      <div id="account-name-field">
+        <label for="account-display-name">Display name</label>
+        <input id="account-display-name" maxlength="32" autocomplete="nickname" placeholder="Your name" required>
+      </div>
+      <div id="account-signup-avatar-field">
+        <label for="account-signup-avatar">Profile picture (optional)</label>
+        <input id="account-signup-avatar" type="file" accept="image/*">
+      </div>
+      <label for="account-username">Username</label>
+      <input id="account-username" type="text" maxlength="64" autocomplete="username" placeholder="3–24 letters, numbers, _ or -" required>
+      <label for="account-password">Password</label>
+      <input id="account-password" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required>
+      <p class="account-feedback" id="account-note"></p>
+      <p class="account-feedback" id="account-feedback" role="status" aria-live="polite"></p>
+      <button id="account-submit" type="submit">Create account</button>
+      <button class="account-secondary" id="account-mode-toggle" type="button">Already have an account? Sign in</button>
+    </form>
+  </section>
+  <section id="account-panel" class="hidden" aria-label="Edit account profile">
+    <form class="account-card" id="account-profile-form">
+      <h2>Your account</h2>
+      <p>These details are shared with your EduNexus chat profile.</p>
+      <div class="account-preview" id="account-profile-preview">?</div>
+      <label for="account-profile-avatar">Profile picture</label>
+      <input id="account-profile-avatar" type="file" accept="image/*">
+      <label for="account-profile-name">Display name</label>
+      <input id="account-profile-name" maxlength="32" required>
+      <p class="account-feedback" id="account-profile-feedback" role="status" aria-live="polite"></p>
+      <button type="submit" id="account-profile-save">Save profile</button>
+      <button class="account-secondary" type="button" id="account-profile-close">Cancel</button>
+      <button class="account-secondary" type="button" id="account-signout">Sign out</button>
+    </form>
+  </section>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    const SUPABASE_URL = 'https://tuxswezdxgtjirkvkrlp.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_Pl6MAX3ZjmfBxpXDkBHJBw_gRkPGzyT';
+    // Keep Supabase's default storage key shared with Chat's same-origin srcdoc frame.
+    const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const accountState = { mode: 'signup', user: null, profile: null, pendingSignupAvatar: null, pendingSignupEmail: null, previewUrl: null };
+    const accountGate = document.getElementById('account-gate');
+    const accountForm = document.getElementById('account-form');
+    const accountFeedback = document.getElementById('account-feedback');
+
+    function usernameAuthEmail(username) {
+      const normalized = username.trim().toLowerCase();
+      if (!/^[a-z0-9_-]{3,24}$/.test(normalized)) {
+        throw new Error('Usernames must be 3–24 characters: letters, numbers, underscores, or hyphens.');
+      }
+      return `${normalized}@users.edunexus.invalid`;
+    }
+
+    function authEmailFromIdentifier(identifier) {
+      const value = identifier.trim();
+      return value.includes('@') ? value : usernameAuthEmail(value);
+    }
+
+    function setAccountMode(mode) {
+      accountState.mode = mode;
+      const signup = mode === 'signup';
+      document.getElementById('account-name-field').hidden = !signup;
+      document.getElementById('account-signup-avatar-field').hidden = !signup;
+      document.getElementById('account-display-name').required = signup;
+      document.getElementById('account-username').placeholder = signup
+        ? '3–24 letters, numbers, _ or -'
+        : 'Username (or email for older accounts)';
+      document.getElementById('account-password').autocomplete = signup ? 'new-password' : 'current-password';
+      document.getElementById('account-heading').textContent = signup ? 'Welcome to EduNexus' : 'Welcome back';
+      document.getElementById('account-description').textContent = signup
+        ? 'Create an account to continue to your desktop and chat.'
+        : 'Sign in with your username, or email if you have an older account.';
+      document.getElementById('account-note').textContent = signup
+        ? 'Disable email confirmation in Supabase before creating username accounts. Password recovery is unavailable.'
+        : 'Username accounts have no email-based password recovery.';
+      document.getElementById('account-submit').textContent = signup ? 'Create account' : 'Sign in';
+      document.getElementById('account-mode-toggle').textContent = signup
+        ? 'Already have an account? Sign in'
+        : 'New here? Create an account';
+      accountFeedback.textContent = '';
+    }
+
+    function renderAccountAvatar(container, profile, fallback = '?') {
+      container.replaceChildren();
+      if (profile?.avatar_url) {
+        const image = document.createElement('img');
+        image.src = profile.avatar_url;
+        image.alt = '';
+        container.append(image);
+      } else {
+        container.textContent = (profile?.display_name || fallback).slice(0, 1).toUpperCase();
+      }
+    }
+
+    function showAccountProfile(profile) {
+      accountState.profile = profile;
+      document.getElementById('accountName').textContent = profile.display_name;
+      renderAccountAvatar(document.getElementById('accountAvatar'), profile);
+      renderAccountAvatar(document.getElementById('account-profile-preview'), profile);
+    }
+
+    async function uploadAccountAvatar(userId, file) {
+      if (!file) return null;
+      if (!file.type.startsWith('image/')) throw new Error('Choose an image file for your profile picture.');
+      if (file.size > 5 * 1024 * 1024) throw new Error('Profile pictures must be smaller than 5 MB.');
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Could not process the profile picture.');
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob(result => result ? resolve(result) : reject(new Error('Could not process the profile picture.')), 'image/jpeg', 0.82);
+      });
+      const fileId = typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const path = `${userId}/${fileId}.jpg`;
+      const { error } = await supabaseClient.storage.from('chat-avatars').upload(path, blob, {
+        contentType: 'image/jpeg',
+        upsert: false
+      });
+      if (error) throw error;
+      return supabaseClient.storage.from('chat-avatars').getPublicUrl(path).data.publicUrl;
+    }
+
+    async function activateDesktopAccount(user, avatarFile = null) {
+      const { data: existing, error } = await supabaseClient.from('chat_profiles')
+        .select('id,display_name,avatar_url')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (error) throw error;
+      let profile = existing;
+      if (!profile) {
+        const suggestedName = user.user_metadata?.display_name || user.user_metadata?.username || user.email?.split('@')[0] || 'New user';
+        const { data, error: insertError } = await supabaseClient.from('chat_profiles')
+          .insert({ id: user.id, display_name: suggestedName.slice(0, 32) })
+          .select('id,display_name,avatar_url')
+          .single();
+        if (insertError) throw insertError;
+        profile = data;
+      }
+      if (avatarFile) {
+        const avatarUrl = await uploadAccountAvatar(user.id, avatarFile);
+        const { data, error: updateError } = await supabaseClient.from('chat_profiles')
+          .update({ avatar_url: avatarUrl })
+          .eq('id', user.id)
+          .select('id,display_name,avatar_url')
+          .single();
+        if (updateError) throw updateError;
+        profile = data;
+      }
+      accountState.user = user;
+      accountGate.classList.add('hidden');
+      showAccountProfile(profile);
+    }
+
+    async function handleAccountSubmit(event) {
+      event.preventDefault();
+      if (!supabaseClient) {
+        accountFeedback.textContent = 'Could not load Supabase. Check your internet connection and reload.';
+        return;
+      }
+      const submit = document.getElementById('account-submit');
+      submit.disabled = true;
+      const identifier = document.getElementById('account-username').value.trim();
+      const password = document.getElementById('account-password').value;
+      try {
+        if (accountState.mode === 'signup') {
+          const email = usernameAuthEmail(identifier);
+          const username = identifier.toLowerCase();
+          const displayName = document.getElementById('account-display-name').value.trim().replace(/\s+/g, ' ');
+          if (!displayName || displayName.length > 32) throw new Error('Your display name must be between 1 and 32 characters.');
+          const avatarFile = document.getElementById('account-signup-avatar').files?.[0] || null;
+          if (avatarFile && (!avatarFile.type.startsWith('image/') || avatarFile.size > 5 * 1024 * 1024)) {
+            throw new Error('Choose an image smaller than 5 MB.');
+          }
+          accountFeedback.textContent = 'Creating your account…';
+          const { data, error } = await supabaseClient.auth.signUp({
+            email,
+            password,
+            options: { data: { display_name: displayName, username } }
+          });
+          if (error) throw error;
+          accountState.pendingSignupAvatar = avatarFile;
+          accountState.pendingSignupEmail = email.toLowerCase();
+          if (!data.session) {
+            setAccountMode('login');
+            accountFeedback.textContent = 'Supabase requires email confirmation, but this username has no mailbox. Turn off email confirmations in Supabase Auth settings and try signing in; if it is still blocked, delete the unconfirmed user there and sign up again.';
+            return;
+          }
+          await activateDesktopAccount(data.user, avatarFile);
+          accountState.pendingSignupAvatar = null;
+          accountState.pendingSignupEmail = null;
+        } else {
+          accountFeedback.textContent = 'Signing in…';
+          const email = authEmailFromIdentifier(identifier);
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          const pendingAvatar = email.toLowerCase() === accountState.pendingSignupEmail
+            ? accountState.pendingSignupAvatar
+            : null;
+          await activateDesktopAccount(data.user, pendingAvatar);
+          accountState.pendingSignupAvatar = null;
+          accountState.pendingSignupEmail = null;
+        }
+      } catch (error) {
+        accountFeedback.textContent = error.message || 'Could not sign in.';
+      } finally {
+        submit.disabled = false;
+      }
+    }
+
+    async function restoreDesktopSession() {
+      setAccountMode('signup');
+      if (!supabaseClient) {
+        accountFeedback.textContent = 'Could not load Supabase. Check your internet connection and reload.';
+        return;
+      }
+      try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) throw error;
+        if (data.session?.user && !data.session.user.is_anonymous && data.session.user.email) {
+          await activateDesktopAccount(data.session.user);
+        }
+      } catch (error) {
+        accountFeedback.textContent = `Could not restore your account: ${error.message}`;
+      }
+    }
+
+    document.getElementById('account-form').addEventListener('submit', handleAccountSubmit);
+    document.getElementById('account-mode-toggle').addEventListener('click', () => {
+      setAccountMode(accountState.mode === 'signup' ? 'login' : 'signup');
+    });
+    document.getElementById('accountButton').addEventListener('click', () => {
+      if (!accountState.user) return;
+      document.getElementById('account-profile-name').value = accountState.profile.display_name;
+      document.getElementById('account-profile-feedback').textContent = accountState.user.user_metadata?.username
+        ? `Username: @${accountState.user.user_metadata.username}`
+        : `Email account: ${accountState.user.email || ''}`;
+      document.getElementById('account-panel').classList.remove('hidden');
+    });
+    document.getElementById('account-profile-close').addEventListener('click', () => {
+      document.getElementById('account-panel').classList.add('hidden');
+      if (accountState.previewUrl) URL.revokeObjectURL(accountState.previewUrl);
+      accountState.previewUrl = null;
+      document.getElementById('account-profile-avatar').value = '';
+      renderAccountAvatar(document.getElementById('account-profile-preview'), accountState.profile);
+    });
+    document.getElementById('account-profile-avatar').addEventListener('change', event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+        document.getElementById('account-profile-feedback').textContent = 'Choose an image smaller than 5 MB.';
+        event.target.value = '';
+        return;
+      }
+      if (accountState.previewUrl) URL.revokeObjectURL(accountState.previewUrl);
+      accountState.previewUrl = URL.createObjectURL(file);
+      const preview = document.getElementById('account-profile-preview');
+      preview.replaceChildren();
+      const image = document.createElement('img');
+      image.src = accountState.previewUrl;
+      image.alt = 'Profile picture preview';
+      preview.append(image);
+    });
+    document.getElementById('account-profile-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const feedback = document.getElementById('account-profile-feedback');
+      const submit = document.getElementById('account-profile-save');
+      const displayName = document.getElementById('account-profile-name').value.trim().replace(/\s+/g, ' ');
+      if (!displayName || displayName.length > 32) {
+        feedback.textContent = 'Your display name must be between 1 and 32 characters.';
+        return;
+      }
+      submit.disabled = true;
+      try {
+        let avatarUrl = accountState.profile.avatar_url;
+        const file = document.getElementById('account-profile-avatar').files?.[0];
+        if (file) avatarUrl = await uploadAccountAvatar(accountState.user.id, file);
+        const { data, error } = await supabaseClient.from('chat_profiles')
+          .update({ display_name: displayName, avatar_url: avatarUrl, updated_at: new Date().toISOString() })
+          .eq('id', accountState.user.id)
+          .select('id,display_name,avatar_url')
+          .single();
+        if (error) throw error;
+        const { error: metadataError } = await supabaseClient.auth.updateUser({ data: { display_name: displayName } });
+        showAccountProfile(data);
+        document.getElementById('account-panel').classList.add('hidden');
+        if (accountState.previewUrl) URL.revokeObjectURL(accountState.previewUrl);
+        accountState.previewUrl = null;
+        document.getElementById('account-profile-avatar').value = '';
+        closeAppWindow('chat');
+        showToast(metadataError
+          ? `Profile saved, but account metadata could not be updated: ${metadataError.message}`
+          : 'Profile updated. Reopen Chat to use your new name and picture.');
+      } catch (error) {
+        feedback.textContent = error.message || 'Could not update your profile.';
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    document.getElementById('account-signout').addEventListener('click', async () => {
+      const button = document.getElementById('account-signout');
+      button.disabled = true;
+      try {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) throw error;
+        accountState.user = null;
+        accountState.profile = null;
+        document.getElementById('account-panel').classList.add('hidden');
+        accountGate.classList.remove('hidden');
+        setAccountMode('login');
+        closeAllAppWindows();
+      } catch (error) {
+        document.getElementById('account-profile-feedback').textContent = `Could not sign out: ${error.message}`;
+      } finally {
+        button.disabled = false;
+      }
+    });
+    supabaseClient?.auth.onAuthStateChange(event => {
+      if (event === 'SIGNED_OUT' && accountState.user) {
+        accountState.user = null;
+        accountState.profile = null;
+        accountGate.classList.remove('hidden');
+        setAccountMode('login');
+        closeAllAppWindows();
+      }
+    });
+
     const CUSTOM_APPS_KEY = 'edunexus-custom-apps-v1';
     const builtInApps = [
       { id: 'opium', name: 'Opium', icon: '🌐', url: 'https://cdn.jsdelivr.net/gh/opiumbest/svg@main/icon.svg', image: 'https://raw.githubusercontent.com/SirDancelot123/Opium1/refs/heads/main/images/logo/opium-logo.png' },
@@ -288,6 +651,7 @@
       if (!launcher.contains(event.target) && event.target.id !== 'startButton' && event.target.id !== 'searchButton') closeLauncher();
     });
     document.addEventListener('keydown', event => {
+      if (!accountState.user) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openLauncher(); }
       if (event.key === 'Escape') closeLauncher();
     });
@@ -362,6 +726,16 @@
         else { win.classList.remove('hidden'); focusWindow(win); }
       });
       runningApps.append(task); openWindows.set(app.id, win); return win;
+    }
+    function closeAllAppWindows() {
+      for (const appId of openWindows.keys()) closeAppWindow(appId);
+    }
+    function closeAppWindow(appId) {
+      const win = openWindows.get(appId);
+      if (!win) return;
+      win.remove();
+      openWindows.delete(appId);
+      runningApps.querySelector(`[data-window="${win.dataset.window}"]`)?.remove();
     }
     function controlButton(text, label) {
       const button = document.createElement('button'); button.className = 'control-btn'; button.type = 'button'; button.textContent = text; button.title = label; button.setAttribute('aria-label', label); return button;
@@ -746,6 +1120,7 @@
       }); savePositions();
     });
     renderIcons(); renderAppResults(); updateClock(); setInterval(updateClock, 30000);
+    restoreDesktopSession();
   </script>
 </body>
 </html>
