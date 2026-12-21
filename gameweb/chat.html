@@ -422,14 +422,14 @@
     <form id="auth-form">
       <div>
         <h2 id="auth-heading">Create your account</h2>
-        <p id="auth-description">Sign up with your email and password.</p>
+        <p id="auth-description">Create a username and password. Email confirmation and password recovery are unavailable.</p>
       </div>
       <div id="signup-name-field">
         <label for="auth-name">Display name</label>
         <input id="auth-name" maxlength="32" autocomplete="nickname" placeholder="Your name" required>
       </div>
-      <label for="auth-email">Email</label>
-      <input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <label for="auth-identifier">Username</label>
+      <input id="auth-identifier" type="text" maxlength="64" autocomplete="username" required placeholder="3–24 letters, numbers, _ or -">
       <label for="auth-password">Password</label>
       <input id="auth-password" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters">
       <p id="auth-feedback" role="status"></p>
@@ -555,8 +555,11 @@
         $('auth-password').autocomplete = signingUp ? 'new-password' : 'current-password';
         $('auth-heading').textContent = signingUp ? 'Create your account' : 'Welcome back';
         $('auth-description').textContent = signingUp
-          ? 'Sign up with your email and password.'
-          : 'Sign in to continue to your chats.';
+          ? 'Disable email confirmation in Supabase before creating username accounts. Password recovery is unavailable.'
+          : 'Sign in with your username, or email if you have an older account.';
+        $('auth-identifier').placeholder = signingUp
+          ? '3–24 letters, numbers, _ or -'
+          : 'Username (or email for older accounts)';
         $('auth-submit').textContent = signingUp ? 'Create account' : 'Sign in';
         $('auth-mode-toggle').textContent = signingUp
           ? 'Already have an account? Sign in'
@@ -591,6 +594,19 @@
         }
       }
 
+      function usernameAuthEmail(username) {
+        const normalized = username.trim().toLowerCase();
+        if (!/^[a-z0-9_-]{3,24}$/.test(normalized)) {
+          throw new Error('Usernames must be 3–24 characters: letters, numbers, underscores, or hyphens.');
+        }
+        return `${normalized}@users.edunexus.invalid`;
+      }
+
+      function authEmailFromIdentifier(identifier) {
+        const value = identifier.trim();
+        return value.includes('@') ? value : usernameAuthEmail(value);
+      }
+
       async function activateAccount(user) {
         state.clientId = user.id;
         const { data: existing, error } = await client.from('chat_profiles')
@@ -602,7 +618,7 @@
         if (existing) {
           state.profile = { display_name: existing.display_name, avatar_url: existing.avatar_url };
         } else {
-          const suggestedName = user.user_metadata?.display_name || user.email?.split('@')[0] || 'New user';
+          const suggestedName = user.user_metadata?.display_name || user.user_metadata?.username || user.email?.split('@')[0] || 'New user';
           const { data, error: insertError } = await client.from('chat_profiles')
             .insert({ id: user.id, display_name: suggestedName.slice(0, 32) })
             .select('display_name,avatar_url')
@@ -626,28 +642,30 @@
           $('auth-feedback').textContent = 'Supabase client failed to load. Check your connection and reload.';
           return;
         }
-        const email = $('auth-email').value.trim();
+        const identifier = $('auth-identifier').value.trim();
         const password = $('auth-password').value;
         const name = $('auth-name').value.trim().replace(/\s+/g, ' ');
         $('auth-submit').disabled = true;
         $('auth-feedback').textContent = authMode === 'signup' ? 'Creating account…' : 'Signing in…';
         try {
           if (authMode === 'signup') {
+            const email = usernameAuthEmail(identifier);
+            const username = identifier.toLowerCase();
             const { data, error } = await client.auth.signUp({
               email,
               password,
-              options: { data: { display_name: name } }
+              options: { data: { display_name: name, username } }
             });
             if (error) throw error;
             if (!data.session) {
-              $('auth-feedback').textContent = 'Check your email to confirm your account, then sign in here.';
               authMode = 'login';
               updateAuthMode();
-              $('auth-feedback').textContent = 'Check your email to confirm your account, then sign in.';
+              $('auth-feedback').textContent = 'Supabase requires email confirmation, but this username has no mailbox. Turn off email confirmations in Supabase Auth settings and try signing in; if it is still blocked, delete the unconfirmed user there and sign up again.';
               return;
             }
             await activateAccount(data.user);
           } else {
+            const email = authEmailFromIdentifier(identifier);
             const { data, error } = await client.auth.signInWithPassword({ email, password });
             if (error) throw error;
             await activateAccount(data.user);
