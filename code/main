@@ -1649,7 +1649,7 @@
 
 
     <script>
-        const GAMES_REPO = "ltorl/dancing-bunny-games";
+        const GAMES_REPO = "mrproxyman/edunexus-game-source";
         const GAMES_BRANCH = "main"
         const LISTS_BASE_URL =  "https://raw.githubusercontent.com/mrproxyman/EduNexus/refs/heads/main/code";
         const PROXY_WEBSITES_LIST_URL = `${LISTS_BASE_URL}/proxys/websites`;
@@ -1668,19 +1668,19 @@
             `https://api.codetabs.com/v1/proxy/?quest=https://raw.githubusercontent.com/${GAMES_REPO}/${GAMES_BRANCH}/`,
             `https://corsproxy.io/?https://raw.githubusercontent.com/${GAMES_REPO}/${GAMES_BRANCH}/`
         ];
-        const IMAGES_REPO = "ltorl/dancing-bunny-images";
+        const IMAGES_REPO = "mrproxyman/edunexus-images-source";
         const IMAGES_BRANCH = "main";
         const IMAGE_BASES = [
             `https://raw.githubusercontent.com/${IMAGES_REPO}/${IMAGES_BRANCH}/`,
             `https://cdn.jsdelivr.net/gh/${IMAGES_REPO}@${IMAGES_BRANCH}/`,
             `https://cdn.statically.io/gh/${IMAGES_REPO}/${IMAGES_BRANCH}/`
         ];
-        const GAME_LIST_CACHE_KEY = "dancing-bunny-gamelist-v1";
-        const STAR_KEY = "dancing-bunny-starred-v1";
-        const MUTE_KEY = "dancing-bunny-muted-v1";
-        const RECENT_KEY = "dancing-bunny-recent-v1";
-        const BGRUN_KEY = "dancing-bunny-bgrun-v1";
-        const SETTINGS_KEY = "dancing-bunny-settings-v1";
+        const GAME_LIST_CACHE_KEY = "eduneus-gamelist-v1";
+        const STAR_KEY = "edunexus-bunny-starred-v1";
+        const MUTE_KEY = "edunexus-muted-v1";
+        const RECENT_KEY = "edunexus-recent-v1";
+        const BGRUN_KEY = "edunexus-bgrun-v1";
+        const SETTINGS_KEY = "edunexus-settings-v1";
         const RECENT_MAX = 15;
 
         const DEFAULT_SETTINGS = { accent: "#b000e6", background: "#561a86", compact: false, reduceMotion: false };
@@ -1943,7 +1943,7 @@
         }
 
 
-        const BACKUP_FORMAT = "dancing-bunny-backup";
+        const BACKUP_FORMAT = "edunexus-backup";
         const BACKUP_VERSION = 1;
 
         const BACKUP_SKIP_DBS = new Set(["UnityCache"]);
@@ -2407,7 +2407,7 @@
         function backupFilename() {
             const d = new Date();
             const pad = n => String(n).padStart(2, "0");
-            return `dancing-bunny-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+            return `edunexus-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
         }
 
         function downloadText(text, filename) {
@@ -2843,7 +2843,7 @@
         const autoclickers = new Map();
         let autoclickSeq = 0;
 
-        const CLICKERS_KEY = "dancing-bunny-clickers-v1";
+        const CLICKERS_KEY = "edunexus-clickers-v1";
         let savedClickers = {};
         try {
             const parsed = JSON.parse(localStorage.getItem(CLICKERS_KEY) || "{}");
