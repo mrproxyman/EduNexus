@@ -22,3 +22,7 @@ We have
 <hl>
 Credits to UGS, Gn-Math and Itorl and everything else is mine.
   I KNOW I KNOW, like 25% of this is vibe coded.... I DON'T GET PAID, SO WHO F🤬CKING CARES!
+
+<br><br><br><br><br>
+
+Original repo by ltorl: https://github.com/ltorl/dancing-bunny
